@@ -1,10 +1,11 @@
 # Worksheet — Event-day commands (Sat 05/12, hackathon)
 
 ## Step 0 — Create v3 repo + copy seed (before 10:00, on Mac)
+Replace felix-harness-v by any repo name you want
 ```bash
-gh repo create felix-harness-v3 --public --clone  # Create the v3 repo on GitHub (public) and clone it locally.
-cd felix-harness-v3  # Enter the new repo.
-echo "# felix-harness-v3" > README.md  # Seed README so the first commit is not empty.
+gh repo create <felix-harness-v> --public --clone  # Create the v3 repo on GitHub (public) and clone it locally.
+cd <felix-harness-v>  # Enter the new repo.
+echo "# <felix-harness-v>" > README.md  # Seed README so the first commit is not empty.
 git add README.md  # Stage the README.
 cat > .gitignore <<'EOF'  # Write the consolidated .gitignore (14 lines; never add run*/ or /.env.example).
 .DS_Store
@@ -45,7 +46,7 @@ docker compose -f /tmp/compose-smoke/compose.yml down -v  # Tear the smoke test 
 
 ## Step 2 — Generate harness (from v3 root)
 ```bash
-cd <path>/felix-harness-v3  # Go to the v3 repo (replace <path> with your directory).
+cd <path>/felix-harness-v  # Go to the v3 repo (replace <path> with your directory).
 python3 harness-files/generate.py --out run  # Generate the harness into run/ (expect: 77 files, SHA PASS).
 cat run/BUILD-REPORT.md 
 ```

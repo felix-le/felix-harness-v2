@@ -23,11 +23,11 @@ dist
 *.key
 EOF
 ```
+> Clone harness
 
 ```bash
-# Copy harness files 
-git commit -m "init"  # First commit (README + .gitignore + the harness files you copied).
-git push -u origin main  # Push the seed to GitHub and set upstream.
+git commit -m "init"  
+git push -u origin main   
 ```
 
 ## Step 1 — Check Docker (Docker Desktop running)
@@ -47,7 +47,7 @@ docker compose -f /tmp/compose-smoke/compose.yml down -v  # Tear the smoke test 
 ```bash
 cd <path>/felix-harness-v3  # Go to the v3 repo (replace <path> with your directory).
 python3 harness-files/generate.py --out run  # Generate the harness into run/ (expect: 77 files, SHA PASS).
-cat run/BUILD-REPORT.md  # Read the build report to confirm the generate succeeded.
+cat run/BUILD-REPORT.md 
 ```
 
 ## Step 3 — Baseline checks (inside `run/`)

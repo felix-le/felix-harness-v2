@@ -47,6 +47,7 @@ committed `.gitignore` wins.
 | 1 | b5047d2 | 75 | PASS | B13+B14+B10+B11(F4): reports/ allow-list, FINAL-REPORT @g3, gen-openapi.ts (TODO(J7), empty-table guard), templates INDEX.md + LICENSE (byte-identical to v1). v1 fixture submit 47 → 1 (only D-33 jsonl, B15 deferred). §4 baseline all PASS. |
 | 2 | 792ed07 | 75 | PASS | B4+B5+B6+B7+B8+B9+V1: malformedIdStatus/missingIdStatus, authIdRoute (collect-time NOT RUN), PROFILE single-declaration guard + `vitest list` smoke (null + simulated J1 fill), contended run(i, token) with beforeAll batches, NUL 30 s + moved before contention, exact vitest commands + forbidden list, root vitest.config.ts recipe (include). §4 baseline all PASS. |
 | 3 | 7f096d4 | 75 | PASS | B3+B12+B2: preflight 1a/1b (real container start blocks READY), port-8080 fix by port (lsof/ss) + refused re-check, DB-exists assertion + re-provision per 12-ops §4, RUNBOOK prep step 6 (1b on event machine) + 09:30 row, BUILD-HARNESS §3 checks 5/11/12 (duplicate 9 fixed), BUILD-REPORT "Generated into:" + re-verify warning, counts 71→75. B12 live proof: lsof kill + wrapper-kill trap confirmed + ss variant, all killed. §4 baseline all PASS. |
+| 4 | 4a0a2d8 | 77 | PASS | B17+B18-slim: `/speedup` (confirm-once, never-cut list, T3→T2, record in STATUS+DECISIONS) + SKILL.md §5 pointer; `/stop-to-submit` (pause, DONE/NOT DONE summary in STATUS, check-layout --phase submit, commit+push, tag submission). TARGET-TREE + BUILD-HARNESS counts 75→77; harness.html + HARNESS-OVERVIEW.md pick up both commands (7 commands). settings.json byte-identical to Batch 0. §4 baseline all PASS. |
 
 ## Batch 2 — deviations and decisions
 
@@ -71,6 +72,15 @@ committed `.gitignore` wins.
 - **B12 trap test (PLAN.md Part C) simulated without tsx:** no app in v2, so the wrapper was `bash -c "python3 -m http.server … & wait"` instead of a tsx server. The trap reproduced exactly (wrapper PID killed, server still answering, then port-based kill stopped it). The plan_final verbatim proof (port 18089, `lsof`) and the Linux `ss` variant also ran and passed; transcripts in `improvement/evidence/batch-3.txt`.
 - **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
 - **MEMORY.md updated by an outside process during this batch** (refresh of the same facts — v2 upgrade, v3 copy = harness-files/ only, .gitignore union bug). No effect on the harness work.
+
+## Batch 4 — deviations and decisions
+
+- **B18-slim scope (plan_final wins over PLAN.md B18):** NO `tools/make-stop-report.py`, NO `settings.json` allow line, NO `stop-report.html`. The command writes the DONE / NOT DONE summary into `work/STATUS.md` and runs `check-layout.py --phase submit` instead. Verified: `settings.json` is byte-identical to the Batch 0 clean folder (`diff /tmp/v2-b0/.claude/settings.json .claude/settings.json` — no output).
+- **07-stop-rules.md and RUNBOOK "During the day" NOT touched:** plan_final Batch 4 lists only the 2 command files + the SKILL.md pointer (B17) + TARGET-TREE 2 lines + BUILD-HARNESS counts. PLAN.md B17/B18 steps 2–4 (stop-rules sections, RUNBOOK bullets) are outside plan_final's Batch 4 file list; the §2 rule stops a diff touching a file outside the batch. The SKILL.md §5 pointer row is the connective tissue plan_final explicitly requires; the stop-rules sections would duplicate it. If the checker wants them, they are a small follow-up, not a Batch 4 gap.
+- **No SKILL.md pointer for /stop-to-submit:** plan_final gives the pointer to B17 only; B18-slim is "command only". /stop-to-submit is a human-triggered end-of-day stop, not a mid-flow command the orchestrator needs to know about.
+- **RUNBOOK prep step 2 count 75 → 77:** count maintenance only (same as Batch 3's 71 → 75). RUNBOOK is not in plan_final's Batch 4 file list, but no later batch touches RUNBOOK (Batch 5 is verification only), so leaving "75 files" would leave a stale count in the event-morning doc. One-word change, documented here.
+- **B17/B18 dry-runs = NOT RUN:** invoking a slash command is a harness run, out of scope per Felix's boundary. Verified statically instead (command text + SKILL.md pointer + harness.html commands table showing 7 commands).
+- **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
 
 ## Contest rules — mandate from Felix (2026-12-04 21:38 ET, highest priority)
 

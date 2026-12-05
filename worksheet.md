@@ -2,7 +2,7 @@
 
 ## Step 0 — Tạo repo v3 + copy seed (trước 10:00, trên Mac)
 ```bash
-gh repo create felix-harness-v3 --private --clone
+gh repo create felix-harness-v3 --public --clone
 cd felix-harness-v3
 echo "# felix-harness-v3" > README.md
 git add README.md
@@ -11,7 +11,7 @@ git push -u origin main
 git clone https://github.com/felix-le/felix-harness-v2 /tmp/harness-v2
 cp -r /tmp/harness-v2/harness-files ./harness-files
 printf '.DS_Store\n' > .gitignore
-cp /tmp/harness-v2/test-run/worksheet.md ./worksheet.md
+cp /tmp/harness-v2/worksheet.md ./worksheet.md
 ```
 
 ## Step 1 — Kiểm tra Docker (Docker Desktop đang chạy)

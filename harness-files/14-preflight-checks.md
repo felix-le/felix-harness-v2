@@ -10,6 +10,7 @@
 |---|---|---|---|---|
 | 1 | Hook receives right `agent_type` = agent file name | Run real subagents on a copy of the generated harness | 13-enforcement.md §3 | TODO run-5 |
 | 2 | `docker compose up` works from recipe | Build compose and Dockerfile from 08-stack-scaffold.md §2 with minimal `/health` server; fresh folder; `down -v` then `up` | 08-stack-scaffold.md §2 | TODO run-5 |
+| 2b | A container really starts (`/preflight` 1b) | `docker run --rm hello-world` (or `docker run --rm node:22-alpine node -e "console.log('ok')"` if the machine has no network for the image pull); expect `Hello from Docker!` / `ok`, exit 0 | If it fails, preflight is FAIL not READY — daemon up, containers cannot start: start Docker Desktop / fix the driver | TODO run-5 |
 | 3 | `test` service runs on the `app` DB | Run the `test` service | 08-stack-scaffold.md §2 | TODO run-5 |
 | 4 | `test` service builds from `build` stage with `vitest` | `docker compose run --rm test` | 08-stack-scaffold.md §2 | TODO run-5 |
 | 5 | ~~`node:22-alpine` has `wget`~~ | No longer needed: healthcheck uses `node` per 08-stack-scaffold.md §2 | — | Dropped |

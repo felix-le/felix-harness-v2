@@ -25,6 +25,8 @@ New tests pass, then the full suite. Only new failures count: compare with the l
 5. A test that still passes on broken code protects nothing → report it as a failure.
 6. Finish with `git diff --exit-code api/` in the real repo. Non-zero → restore it with `git checkout -- api/` and report it.
 
+**Server lifecycle (by port, never by wrapper PID).** Before starting a server on port P: `curl -s http://localhost:P/health` must fail with connection refused. If it answers, a leftover server holds the port — do not start another one. To stop a server: find the listener **by port** and kill that PID, then re-verify the port is refused: macOS `pids=$(lsof -ti tcp:<port> || true); [ -n "$pids" ] && kill $pids` (empty-safe: `xargs kill` alone dies on an empty list), then `curl -s http://localhost:<port>/health` (expect connection refused); Linux `ss -ltnp` to find the listening PID, `kill <pid>`, then the same curl check. Never `kill` a tsx wrapper PID and assume the server is down; never trust "the process exited" without the port check. **Guard-proof servers:** the proof worktree server is started only after the port-refused check, and torn down with the port-based kill + refused re-check.
+
 If a needed guard-proof command is denied, do not work around it: record `NOT RUN` with the reason; the orchestrator stops and the human fixes `.claude/settings.json`.
 
 Typical breaks: remove the `owner_id` filter, remove `FOR UPDATE`, remove a schema, skip the auth hook, remove the body limit, change one status code.

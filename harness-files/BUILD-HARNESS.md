@@ -2,7 +2,7 @@
 
 **Rule:** a folder holding only `harness-files/` must produce a working harness. The md files are authoritative; one stdlib parser, `generate.py`, extracts them byte-exact (no LLM retyping, no copy from a prior harness). No history is shipped.
 
-**Command:** in a git checkout of this repo: `python3 harness-files/generate.py --out run` → 71 files + `MANIFEST.sha256` + `BUILD-REPORT.md` + `harness.html` + `docs/HARNESS-OVERVIEW.md`, with `harness-files/` copied into `run/`. Never generate into the repo root (the generator refuses). Run it in prep, not on the run day: the folder holds everything from the start. Dry-run: `--out run-dry`. Backup: `run-<version>.tgz` in the repo root; the version lives in `harness-files/VERSION` and in `BUILD-REPORT.md`, never in a folder name.
+**Command:** in a git checkout of this repo: `python3 harness-files/generate.py --out run` → 75 files + `MANIFEST.sha256` + `BUILD-REPORT.md` + `harness.html` + `docs/HARNESS-OVERVIEW.md`, with `harness-files/` copied into `run/`. Never generate into the repo root (the generator refuses). Run it in prep, not on the run day: the folder holds everything from the start. Dry-run: `--out run-dry`. Backup: `run-<version>.tgz` in the repo root; the version lives in `harness-files/VERSION` and in `BUILD-REPORT.md`, never in a folder name.
 
 ## 0. Inputs
 
@@ -10,7 +10,7 @@
 
 Build order: `generate.py` writes every file in §1 from `generated-code.md` (non-md bytes) and `generated-templates.md` (md verbatim), writes the two empty `.gitkeep` files, substitutes `<harness-version>` (§4), checks the set equals §1 and the SHA list; then run §3. `00-event.md` through `16-progress-display.md` win over templates on any conflict: fix the template in `generated-*.md`, never the generated copy.
 
-`generated-code.md`: one fenced block per non-md generated file, exact bytes, path as heading. Includes `breaker-tests/package-lock.json`, `.claude/settings.json`, `.claude/hooks/*`, `tools/*.py`, `tools/*.sh`, `.gitignore`. `generated-templates.md`: one fenced block per md generated file, verbatim, path as heading. Check: SHA-256 of each generated file equals `SHA256SUMS` (hashes of the 71 §1 files for the current `VERSION`). After a template edit or a `VERSION` change: generate, pass §3 checks 1/3/8, then `generate.py --out <tmp> --freeze`, then re-generate in a clean folder and confirm `SHA check: PASS`.
+`generated-code.md`: one fenced block per non-md generated file, exact bytes, path as heading. Includes `breaker-tests/package-lock.json`, `.claude/settings.json`, `.claude/hooks/*`, `tools/*.py`, `tools/*.sh`, `.gitignore`. `generated-templates.md`: one fenced block per md generated file, verbatim, path as heading. Check: SHA-256 of each generated file equals `SHA256SUMS` (hashes of the 75 §1 files for the current `VERSION`). After a template edit or a `VERSION` change: generate, pass §3 checks 1/3/8, then `generate.py --out <tmp> --freeze`, then re-generate in a clean folder and confirm `SHA check: PASS`.
 
 ## 1. Files to generate
 
@@ -141,13 +141,14 @@ All must PASS and be logged. **Gate before the prep repo was cleaned (2026-12-03
 2. Real MultiEdit block in the generated session: main agent write to `breaker-tests/` is blocked.
 3. `node breaker-tests/helpers.selftest.ts` gives 13/13 PASS.
 4. Compose recipe plus minimal `/health` app: containers up, `/health` 200, database port closed.
-5. `/preflight` writes `work/logs/*_preflight.md` with PASS/FAIL per check plus reviewer API ON/OFF; READY prints the optional `beginning.html` line only.
+5. `/preflight` writes `work/logs/*_preflight.md` with PASS/FAIL per check plus reviewer API ON/OFF; READY prints the optional `beginning.html` line only. Checks 1a/1b included: the log has a PASS row for the real container start (1b); a 1b FAIL makes the run NOT READY.
 6. `/start` in Felix's prepared repo (repo + init commit made by him beforehand): login active, repo + init commit verified, `.env` gate, harness commit on top of the init commit, status plus expected twist time.
 7. `/twist` dry with text and with path: both save Part 2 only; Part 3 never lands in `work/`.
 8. `make-beginning.py`, `make-ending.py` and `make-harness-page.py` `--check` pass: static HTML, zero network, numbers linked to sources; `make-harness-page.py` also writes `docs/agents.html` and `docs/flow.html`.
 9. `python3 tools/export-chat-logs.py --selftest` passes (incl. the dialogue selftest: multi-session, session switch, redact, Claude one-line summary) and the export writes `chat-logs/all-dialogue.md` + `chat-logs/session-index.md`. The dialogue files are written at runtime by `tools/export-chat-logs.py`, not by `generate.py`.
 10. `python3 tools/check-layout.py --selftest` passes.
-9. Dark theme present: `beginning.html` / `ending.html` written by the generators contain `#0b0f14`, and the generated `harness.html` uses its dark palette (grep `background:#1d2433`). BUILD-REPORT records a real source commit (never "unknown"; `generate.py` fails otherwise).
+11. Dark theme present: `beginning.html` / `ending.html` written by the generators contain `#0b0f14`, and the generated `harness.html` uses its dark palette (grep `background:#1d2433`). BUILD-REPORT records a real source commit (never "unknown"; `generate.py` fails otherwise).
+12. BUILD-REPORT honesty — after any copy of generated files to their destination (repo root, app repo, `run/`), run `sha256sum -c MANIFEST.sha256` **in the destination directory** and record the result (PASS + date + path, or FAIL + the differing files) in the destination's BUILD-REPORT.md. A BUILD-REPORT that has never been re-verified in place must say so; never trust the report for any directory other than the one it was generated into (it carries a `Generated into:` line).
 13. Kit collection smoke — in the generated folder, `npx --prefix breaker-tests vitest list` (Vitest 3.2.7 — that version has a `list` subcommand and no `--collect` or `--list` flag; if the version changes, re-verify the command first) exits 0 and lists the framework tests. Run at generation time (with PROFILE still null — collection must succeed even though the tests fail loudly on the missing profile) and again at J1 after PROFILE is filled.
 14. Exact vitest commands — `work/templates/job.md` contains the mandatory `Test command (exact):` line; the dry-run proves by `vitest list` that the documented maker command collects nothing under `breaker-tests/` and the kit command collects nothing under `tests/`.
 

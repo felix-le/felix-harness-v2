@@ -1,0 +1,76 @@
+# Batch 3 evidence — Event-day safety (B3, B12, B2)
+# Date: Fri 2026-12-04 night ET. Executor: subagent (VM clone ~/workspace/felix-harness-v2-read).
+# Base: Batch 2 code commit 792ed07. Count stays 75 files, .claude/ 32.
+
+## 1. Source edits (7 files, all in Batch 3 scope)
+- harness-files/generated-templates.md
+  - preflight.md block: check 1 -> 1a (daemon answers, `docker info`) + 1b (a container
+    really starts, `docker run --rm hello-world` or `docker run --rm node:22-alpine node -e
+    "console.log('ok')"` if no network for the pull). 1b FAIL => preflight FAIL, not READY,
+    even if 1a passes; failure message must name the cause (daemon up, containers cannot
+    start) and the fix (start Docker Desktop / fix the driver), never a bare FAIL.
+  - preflight.md block row 3 (Port 8080 free) fix column: kill the listener BY PORT
+    (macOS `pids=$(lsof -ti tcp:8080 || true); [ -n "$pids" ] && kill $pids`; Linux
+    `ss -ltnp` to find the PID, then `kill <pid>`), then re-check refused
+    (`curl -s http://localhost:8080/health` must fail with connection refused).
+  - VERIFY.md §4: new "Server lifecycle (by port, never by wrapper PID)" paragraph
+    (port-refused check before start; port-based kill + refused re-check after stop;
+    guard-proof servers: same rule).
+  - job.md template: J1 line gains the DB-exists assertion (assert `app` / `app_j<n>`
+    exist after the scaffold; if a restart wiped them, re-provision per 12-ops.md §4,
+    then re-run `/preflight`); new server start/stop checklist line (same by-port rule).
+- harness-files/05-verify.md §4: same server-lifecycle paragraph (source rule; VERIFY.md mirrors it).
+- harness-files/14-preflight-checks.md: new row 2b (A container really starts, /preflight 1b)
+  right after row 2, Result TODO run-5. Numbered "2b" to avoid renumbering rows 3-34.
+- harness-files/12-ops.md §4: "Machine or Docker failure" row replaced with the full
+  re-provision procedure (run state lives in git; DB does not survive a restart; any
+  restart of machine/daemon/DB service triggers re-provision + preflight re-run;
+  compose: `docker compose up -d db`, wait for health, run migrations in order;
+  `docker compose down -v` reserved for a corrupt volume only, explicit warning;
+  native: `createdb app`, `createdb app_j<n>` + migrations; record exact commands in
+  `work/logs/*_preflight.md`).
+- harness-files/RUNBOOK.md: prep step 2 "generated 71 files" -> "generated 75 files";
+  prep step 6 gains the 1b check run on the EVENT machine (Felix's Mac; the v1 VM is not
+  the event machine and its container failure is a known deviation, not the target);
+  event-morning 09:30 row gains "if NOT READY, fix and re-run; after the scaffold, if the
+  DB check fails, re-provision per 12-ops.md §4, then re-run /preflight".
+- harness-files/BUILD-HARNESS.md: header "-> 71 files" -> "-> 75 files"; §1 "hashes of the
+  71 §1 files" -> "hashes of the 75 §1 files"; §3 check 5 extended (1a/1b included: log has
+  a PASS row for 1b; a 1b FAIL makes the run NOT READY); duplicate second "9." (dark theme)
+  renumbered to 11; new check 12 (BUILD-REPORT honesty — re-verify with sha256sum -c in the
+  destination, record the result in the destination's BUILD-REPORT.md).
+- harness-files/generate.py: BUILD-REPORT gains `- Generated into: <resolved out path>` +
+  the re-verify warning line ("This report describes the generation output folder only.
+  After copying files elsewhere, re-verify with: `sha256sum -c MANIFEST.sha256` (in the
+  destination) — do not trust this report for any other directory.").
+
+## 2. B12 live proof (this VM; lsof AND ss both exist here)
+### 2a. plan_final verbatim proof, port 18089 (lsof form)
+$ P=18089; python3 -m http.server $P >/dev/null 2>&1 & sleep 1; pids=$(lsof -ti tcp:$P || true); [ -n "$pids" ] && kill $pids; sleep 1; curl -s -m 2 localhost:$P >/dev/null && echo STILL-UP || echo killed
+server UP before kill
+lsof found pids: 20909
+killed
+=> PASS: port-based kill works; curl refused after kill.
+
+### 2b. Trap test (PLAN.md B12 Part C, simulated without tsx — no app in v2):
+wrapper = `bash -c "python3 -m http.server 18090 ... & wait"`; kill ONLY the wrapper PID.
+server UP before wrapper kill
+wrapper pid: 20922
+TRAP CONFIRMED: still UP after wrapper kill
+lsof found pids: 20924
+killed
+=> PASS: killing the wrapper leaves the server alive (the exact v1 failure mode);
+   the port-based kill then finds the real server PID (20924) and stops it; curl refused.
+
+### 2c. Linux variant, port 18091 (ss form)
+server UP before kill
+LISTEN 0 0 0.0.0.0:18091 0.0.0.0:* users:(("python3",pid=20939,fd=3))
+ss found pid: 20939
+killed
+=> PASS: `ss -ltnp` finds the listener PID; kill + curl refused.
+
+## 3. Generate cycle (§2)
+$ python3 harness-files/generate.py --out /tmp/v2-b3-gen
+generated 75 files into /tmp/v2-b3-gen · version 2.0.0 · SHA FAIL 3 files differ: ['.claude/commands/preflight.md', '.claude/skills/flow/VERIFY.md', 'work/templates/job.md']
+(expect
+...[truncated 4700 chars]

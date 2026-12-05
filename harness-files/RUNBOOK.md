@@ -9,11 +9,11 @@
 | # | Do | Expect |
 |---|---|---|
 | 1 | In a git checkout of this repo: `mkdir -p run` | empty `run/` inside the repo (never generate into the repo root) |
-| 2 | `python3 harness-files/generate.py --out run && cd run` | `generated 71 files … SHA PASS` · `harness.html + docs/HARNESS-OVERVIEW.md: written` · `harness-files/` copied into `run/` |
+| 2 | `python3 harness-files/generate.py --out run && cd run` | `generated 75 files … SHA PASS` · `harness.html + docs/HARNESS-OVERVIEW.md: written` · `harness-files/` copied into `run/` |
 | 3 | Re-check: `bash .claude/hooks/selftest.sh` · `node breaker-tests/helpers.selftest.ts` · `python3 tools/make-beginning.py --check` · `python3 tools/make-ending.py --check` · `python3 tools/make-harness-page.py --check` | 11/11, 13/13, PASS ×3 |
 | 4 | Open `harness.html` in a browser: the harness, the flow, the work sheet, every agent and its powers. It is static (live progress: `/flow-status`) | — |
 | 5 | Keep a copy: `tar -czf ../run-$(cat harness-files/VERSION).tgz -C .. run` | `run-<version>.tgz` in the repo root |
-| 6 | Dry-run once in `run-dry/` made the same way (`python3 harness-files/generate.py --out run-dry`, BUILD-HARNESS §3 checks 2, 4, 5, 6, 7): `/preflight`, `/start` → paste the link of an **empty private** test repo, a sample spec, `/twist` with text and with a path | READY · pushed to the test repo · Part 2 only in `work/` |
+| 6 | Dry-run once in `run-dry/` made the same way (`python3 harness-files/generate.py --out run-dry`, BUILD-HARNESS §3 checks 2, 4, 5, 6, 7): `/preflight`, `/start` → paste the link of an **empty private** test repo, a sample spec, `/twist` with text and with a path. Run the new 1b container-start check (`docker run --rm hello-world`) on the **event machine** (Felix's Mac — Docker works there; the v1 VM is not the event machine and its container failure is a known deviation, not the target) | READY · pushed to the test repo · Part 2 only in `work/` |
 | 7 | Pull Docker images, warm npm cache, log in to Claude Code + `gh` (active account `felix-le`), hotspot ready | — |
 
 Optional, prep only: the Claude ⇄ Muse debate with a Gemini judge — in this repo: `python3 harness-files/generate.py --kit debate --out run-debate`, fill `.env` in `run-debate/`, then `/brain-combat <topic>`.
@@ -23,7 +23,7 @@ Optional, prep only: the Claude ⇄ Muse debate with a Gemini judge — in this 
 | Time | Do | Expect |
 |---|---|---|
 | 09:15 | `cd run` (inside this repo). **Paste 1:** create `.env` with `MUSE_AI_API=…` and `GEMINI_AI_API=…` (already gitignored) | `.env` present |
-| 09:30 | Open `claude`, type `/preflight`. Confirm the `QUESTIONS.md` Part A items (third-party AI allowed? browser/CORS expected? frontend expected? how the submission is run? twist timing/format? when the repo goes public? internet/external APIs?) and record every answer; no answer → the Part A default applies (third-party AI default **no** → Opus reviews alone). Record start usage (5h% + week%) — reading **U0** | `PREFLIGHT: READY`, `External AI: …`, `beginning.html` written |
+| 09:30 | Open `claude`, type `/preflight`. Confirm the `QUESTIONS.md` Part A items (third-party AI allowed? browser/CORS expected? frontend expected? how the submission is run? twist timing/format? when the repo goes public? internet/external APIs?) and record every answer; no answer → the Part A default applies (third-party AI default **no** → Opus reviews alone). Record start usage (5h% + week%) — reading **U0**. If `/preflight` is NOT READY, fix the failed items and re-run it; after the scaffold, if the DB check fails, re-provision per `12-ops.md` §4, then re-run `/preflight` before any job resumes | `PREFLIGHT: READY`, `External AI: …`, `beginning.html` written |
 | 10:00 | Type `/start`. No repo question: Felix created the repo and its init commit beforehand (public, or private and made public by him before submitting). **Paste 2:** the spec text or its file path | Harness committed on top of the init commit (with `harness-files/`), spec saved to `work/spec.md`, 1-page brief including every `QUESTIONS.md` Part B override, `>>> NEED YOU: confirm or correct` — **reply to confirm** |
 
 ## During the day (you mostly watch)

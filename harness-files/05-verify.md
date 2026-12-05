@@ -39,6 +39,8 @@ Adapted from felix-workflow's VERIFY for an API + Docker project.
 5. A test that still passes on broken code protects nothing → report it as a failure.
 6. Finish with `git diff --exit-code api/` in the real repo. Non-zero → restore and report.
 
+**Server lifecycle (by port, never by wrapper PID).** Before starting a server on port P: `curl -s http://localhost:P/health` must fail with connection refused. If it answers, a leftover server holds the port — do not start another one. To stop a server: find the listener **by port** and kill that PID, then re-verify the port is refused: macOS `pids=$(lsof -ti tcp:<port> || true); [ -n "$pids" ] && kill $pids` (empty-safe: `xargs kill` alone dies on an empty list), then `curl -s http://localhost:<port>/health` (expect connection refused); Linux `ss -ltnp` to find the listening PID, `kill <pid>`, then the same curl check. Never `kill` a tsx wrapper PID and assume the server is down; never trust "the process exited" without the port check. **Guard-proof servers:** the proof worktree server is started only after the port-refused check, and torn down with the port-based kill + refused re-check.
+
 A guard proof can also show that a fix is **not** needed: if the tests still pass with the fix removed, the fix is unproven. Keep only what a guard proof shows is needed.
 
 Typical breaks: remove the `owner_id` filter, remove `FOR UPDATE`, remove a schema, skip the auth hook, remove the body limit, change one status code, drop an `EXCLUDE` constraint.

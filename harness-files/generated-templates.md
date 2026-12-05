@@ -479,9 +479,10 @@ Run each check. Do not change anything except its own log file. Write each resul
 
 | # | Check | Command | Pass when | Fix if it fails |
 |---|---|---|---|---|
-| 1 | Docker running | `docker info --format '{{.ServerVersion}}'` | prints a version | Start Docker Desktop |
+| 1a | Docker daemon answers | `docker info --format '{{.ServerVersion}}'` | prints a version | Start Docker Desktop |
+| 1b | A container really starts | `docker run --rm hello-world` (or, if the event machine has no network to pull it, `docker run --rm node:22-alpine node -e "console.log('ok')"` — the image is warmed in prep, see check 2) | the container prints `Hello from Docker!` (or `ok`), exit 0 | **If 1b fails, preflight is FAIL, not READY** — even if 1a passes. Name the cause (daemon up, containers cannot start) and the fix (start Docker Desktop / fix the driver), never a bare FAIL |
 | 2 | Images cached | `docker image inspect node:22-alpine postgres:16-alpine --format '{{.Id}}'` | two ids | `docker pull node:22-alpine && docker pull postgres:16-alpine` |
-| 3 | Port 8080 free | `node -e "require('net').createServer().once('error',()=>process.exit(1)).listen(8080,()=>process.exit(0))"` | exit 0 | Print what holds the port: `docker ps --format '{{.Names}} {{.Ports}}' \| grep 8080` and the exact fix, e.g. `docker compose -p <project> down` (a stack left from an earlier run) |
+| 3 | Port 8080 free | `node -e "require('net').createServer().once('error',()=>process.exit(1)).listen(8080,()=>process.exit(0))"` | exit 0 | Print what holds the port: `docker ps --format '{{.Names}} {{.Ports}}' \| grep 8080` (a stack left from an earlier run). Kill the listener **by port**, never by wrapper PID: macOS `pids=$(lsof -ti tcp:8080 \|\| true); [ -n "$pids" ] && kill $pids`; Linux `ss -ltnp` to find the listening PID, then `kill <pid>`. Then re-check refused: `curl -s http://localhost:8080/health` must fail with connection refused |
 | 4 | GitHub CLI logged in | `gh auth status` | "Logged in" | `gh auth login` |
 | 4b | **GitHub account shown** | `gh api user --jq .login` and `gh auth status` | prints the current account (any account works — it does not have to be `felix-le`, so a judge can run the harness on their machine); `gh auth status` shows who is Active. If not logged in, print that. Never a failure on its own | `gh auth login` |
 | 5 | Git identity | `git config user.name && git config user.email` | both set | `git config --global user.name …` |
@@ -1530,6 +1531,8 @@ New tests pass, then the full suite. Only new failures count: compare with the l
 5. A test that still passes on broken code protects nothing → report it as a failure.
 6. Finish with `git diff --exit-code api/` in the real repo. Non-zero → restore it with `git checkout -- api/` and report it.
 
+**Server lifecycle (by port, never by wrapper PID).** Before starting a server on port P: `curl -s http://localhost:P/health` must fail with connection refused. If it answers, a leftover server holds the port — do not start another one. To stop a server: find the listener **by port** and kill that PID, then re-verify the port is refused: macOS `pids=$(lsof -ti tcp:<port> || true); [ -n "$pids" ] && kill $pids` (empty-safe: `xargs kill` alone dies on an empty list), then `curl -s http://localhost:<port>/health` (expect connection refused); Linux `ss -ltnp` to find the listening PID, `kill <pid>`, then the same curl check. Never `kill` a tsx wrapper PID and assume the server is down; never trust "the process exited" without the port check. **Guard-proof servers:** the proof worktree server is started only after the port-refused check, and torn down with the port-based kill + refused re-check.
+
 If a needed guard-proof command is denied, do not work around it: record `NOT RUN` with the reason; the orchestrator stops and the human fixes `.claude/settings.json`.
 
 Typical breaks: remove the `owner_id` filter, remove `FOR UPDATE`, remove a schema, skip the auth hook, remove the body limit, change one status code.
@@ -2447,7 +2450,8 @@ Every row has all 7 columns **in this order** (Exit numeric, Tier ∈ {`ran`, `r
 - **Files allowed:** (exact paths; the maker edits or creates nothing else. Checked with `git status --porcelain` before commit; whitelist `work/`, `work/logs/`, `docs/TRACEABILITY.md`, `docs/METRICS.md`, `docs/TIMELINE.md`)
 - **Tests that must pass:** (test names or files)
 - **Test command (exact):** (the explicit command for this job — maker suite with the explicit file list, or the kit command; never a directory prefix, never a bare form. See VERIFY.md §6.)
-- **J1 (scaffold) only:** PROFILE filled in place (`grep -c '^export const PROFILE' breaker-tests/routes.ts` → 1); kit collects (BUILD-HARNESS §3 check 13).
+- **J1 (scaffold) only:** PROFILE filled in place (`grep -c '^export const PROFILE' breaker-tests/routes.ts` → 1); kit collects (BUILD-HARNESS §3 check 13). **DB exists:** after the scaffold creates the databases, assert `app` / `app_j<n>` exist (compose: `docker compose exec db psql -lqt | grep app`; native: `psql -lqt`); if a restart wiped them, re-provision per `12-ops.md` §4, then re-run `/preflight` before any job resumes.
+- **Server start/stop (by port, never by wrapper PID):** before starting a server on port P, `curl -s http://localhost:P/health` must fail with connection refused (a leftover server holds the port — do not start another one). To stop: kill the listener **by port** — macOS `pids=$(lsof -ti tcp:<port> || true); [ -n "$pids" ] && kill $pids`; Linux `ss -ltnp` to find the listening PID, then `kill <pid>` — then re-check refused. Never `kill` a tsx wrapper PID and assume the server is down; never trust "the process exited" without the port check.
 - **Affected existing tests:** (found by `grep` on the files this job touches; they must stay green: maker gate)
 - **Breakers:** T1 two separate · T2 one combined run (two files) · T3 re-run existing tests
 - **Fix of:** (link to work/breaks/break-*.md, only for a fix job)

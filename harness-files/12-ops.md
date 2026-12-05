@@ -44,7 +44,7 @@ These commands live in `.claude/commands/` (Q165).
 | Muse / Gemini API error | The architect skips that reviewer (both failed → Opus) and the flow continues (`07-stop-rules.md`) |
 | `.claude/settings.json` or `.claude/hooks/` need a change (e.g. a guard-proof command was denied) | The hook blocks every agent (F2, `13-enforcement.md §3`). Claude writes STATUS and stops; **you** edit it in another terminal, then open a new session → `/resume-flow` |
 | Agent API error | Retry twice, then escalate (Q148) |
-| Machine or Docker failure | Push after every job. A recovery command list exists (Q30) |
+| Machine or Docker failure | Push after every job. **Run state lives in git; the DB does not survive a restart. Any restart of the machine, the daemon, or the DB service triggers a re-provision + a preflight re-run before any job resumes.** Re-provision — compose mode: `docker compose up -d db`, wait for health, then run migrations (`api/migrations/*.sql` in order). Reserve `docker compose down -v` for a corrupt volume only, with an explicit warning — it destroys data unconditionally and must never be the default recovery step. Native mode: recreate each database (`createdb app`, `createdb app_j<n>` as needed) and run migrations. Record the exact commands used in `work/logs/*_preflight.md`. A recovery command list also exists (Q30) |
 | Spec has images, PDFs or links | The reader reads them all. If it cannot, escalate (Q65) |
 | Spec needs something outside the stack | The spec wins: add a service to compose (Q66) |
 

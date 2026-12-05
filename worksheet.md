@@ -1,6 +1,6 @@
-# Worksheet — Lệnh chạy ngày mai (Sat 05/12, hackathon)
+# Worksheet — Event-day commands (Sat 05/12, hackathon)
 
-## Step 0 — Tạo repo v3 + copy seed (trước 10:00, trên Mac)
+## Step 0 — Create v3 repo + copy seed (before 10:00, on Mac)
 ```bash
 gh repo create felix-harness-v3 --public --clone
 cd felix-harness-v3
@@ -29,7 +29,7 @@ EOF
 cp /tmp/harness-v2/worksheet.md ./worksheet.md
 ```
 
-## Step 1 — Kiểm tra Docker (Docker Desktop đang chạy)
+## Step 1 — Check Docker (Docker Desktop running)
 ```bash
 docker run --rm node:22-alpine node -e "console.log('ok')"
 docker pull postgres:16-alpine >/dev/null && echo pg-ok
@@ -42,13 +42,14 @@ docker compose -f /tmp/compose-smoke/compose.yml up --abort-on-container-exit --
 docker compose -f /tmp/compose-smoke/compose.yml down -v
 ```
 
-## Step 2 — Generate harness (từ root v3)
+## Step 2 — Generate harness (from v3 root)
 ```bash
+cd ~/felix-harness-v3
 python3 harness-files/generate.py --out run
 cat run/BUILD-REPORT.md
 ```
 
-## Step 3 — Baseline checks (trong `run/`)
+## Step 3 — Baseline checks (inside `run/`)
 ```bash
 cd run
 bash .claude/hooks/selftest.sh
@@ -61,17 +62,17 @@ python3 tools/export-chat-logs.py --selftest
 sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
 ```
 
-## Step 4 — Preflight (trong Claude Code, cwd=`run/`)
+## Step 4 — Preflight (in Claude Code, cwd=`run/`)
 ```
 /preflight
 ```
 
-## Step 5 — Start (trong Claude Code, cwd=`run/`)
+## Step 5 — Start (in Claude Code, cwd=`run/`)
 ```
 /start
 ```
 
-## Step 6 — Trong ngày (trong Claude Code)
+## Step 6 — During the day (in Claude Code)
 ```
 /flow-status
 /twist <text>
@@ -80,17 +81,18 @@ sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
 /resume-flow
 ```
 
-## Step 7 — Verify app trước submit (trong `run/`)
+## Step 7 — Verify app before submit (inside `run/`)
 ```bash
+cd ~/felix-harness-v3/run
 docker compose up -d
 curl -s http://localhost:8080/health
 docker compose down
 ```
 
-## Step 8 — Submit (19:00, trong `run/`)
+## Step 8 — Submit (19:00, inside `run/`)
 ```bash
+cd ~/felix-harness-v3/run
 git push
 git tag submission
 git push origin submission
-gh repo edit --visibility public
 ```

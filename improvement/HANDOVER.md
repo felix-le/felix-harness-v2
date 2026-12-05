@@ -48,6 +48,7 @@ committed `.gitignore` wins.
 | 2 | 792ed07 | 75 | PASS | B4+B5+B6+B7+B8+B9+V1: malformedIdStatus/missingIdStatus, authIdRoute (collect-time NOT RUN), PROFILE single-declaration guard + `vitest list` smoke (null + simulated J1 fill), contended run(i, token) with beforeAll batches, NUL 30 s + moved before contention, exact vitest commands + forbidden list, root vitest.config.ts recipe (include). §4 baseline all PASS. |
 | 3 | 7f096d4 | 75 | PASS | B3+B12+B2: preflight 1a/1b (real container start blocks READY), port-8080 fix by port (lsof/ss) + refused re-check, DB-exists assertion + re-provision per 12-ops §4, RUNBOOK prep step 6 (1b on event machine) + 09:30 row, BUILD-HARNESS §3 checks 5/11/12 (duplicate 9 fixed), BUILD-REPORT "Generated into:" + re-verify warning, counts 71→75. B12 live proof: lsof kill + wrapper-kill trap confirmed + ss variant, all killed. §4 baseline all PASS. |
 | 4 | 4a0a2d8 | 77 | PASS | B17+B18-slim: `/speedup` (confirm-once, never-cut list, T3→T2, record in STATUS+DECISIONS) + SKILL.md §5 pointer; `/stop-to-submit` (pause, DONE/NOT DONE summary in STATUS, check-layout --phase submit, commit+push, tag submission). TARGET-TREE + BUILD-HARNESS counts 75→77; harness.html + HARNESS-OVERVIEW.md pick up both commands (7 commands). settings.json byte-identical to Batch 0. §4 baseline all PASS. |
+| 5 | 3bda614 | 77 | PASS | Verification only, no edits: clean generate /tmp/clean 77 files SHA PASS; no-leak (no improvement/, no debate/); SHA check in /tmp/clean 0 failures; layout --phase step8: 0 unexpected (23 missing = run-time artifacts, expected); §4 baseline inside /tmp/clean all PASS; .env ignored. Docker readiness + compose smoke + /preflight (run-dry) = NOT RUN on VM (no Docker daemon; slash commands are Felix-only in real Claude Code) — exact Mac commands in evidence. |
 
 ## Batch 2 — deviations and decisions
 
@@ -80,6 +81,14 @@ committed `.gitignore` wins.
 - **No SKILL.md pointer for /stop-to-submit:** plan_final gives the pointer to B17 only; B18-slim is "command only". /stop-to-submit is a human-triggered end-of-day stop, not a mid-flow command the orchestrator needs to know about.
 - **RUNBOOK prep step 2 count 75 → 77:** count maintenance only (same as Batch 3's 71 → 75). RUNBOOK is not in plan_final's Batch 4 file list, but no later batch touches RUNBOOK (Batch 5 is verification only), so leaving "75 files" would leave a stale count in the event-morning doc. One-word change, documented here.
 - **B17/B18 dry-runs = NOT RUN:** invoking a slash command is a harness run, out of scope per Felix's boundary. Verified statically instead (command text + SKILL.md pointer + harness.html commands table showing 7 commands).
+- **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
+
+## Batch 5 — deviations and decisions
+
+- **Layout --phase step8 needed a git repo in the scratch folder:** the verbatim plan_final command fails before any layout is evaluated — `check-layout.py` reads `git ls-files` and `/tmp/clean` is not a git repo (`fatal: not a git repository`, exit 2), so the piped `grep -i unexpected | wc -l` would print 0 vacuously. I initialised git in the scratch folder only (`cd /tmp/clean && git init -q && git add -A`, same technique as the Batch 1 v1 fixture) and re-ran: the real result is 0 unexpected, 23 missing (all run-time artifacts, expected on a fresh scaffold). No file in the real repo was touched.
+- **Docker readiness + compose smoke = NOT RUN on this VM:** there is no Docker daemon here (no socket at `/var/run/docker.sock`; both `docker info` and `docker run --rm hello-world` fail to connect). NOT a harness failure. Exact Mac commands are recorded in `improvement/evidence/batch-5.txt` §§6–7 for Felix.
+- **/preflight (run-dry) = NOT RUN here:** slash commands run only in real Claude Code, by Felix. Recorded as a Mac step in evidence §8.
+- **Batch 5 has no code commit:** verification only, no source or generated file changed. The table row SHA (`3bda614`) is the evidence commit; the handover commit follows the same two-commit pattern as Batches 0–4.
 - **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
 
 ## Contest rules — mandate from Felix (2026-12-04 21:38 ET, highest priority)

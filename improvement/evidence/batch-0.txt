@@ -1,0 +1,68 @@
+=== Batch 0 — entry gate ===
+(status empty above = clean)
+main
+384557c
+tagged pre-upgrade -> 5534eea
+0
+0 .claude/ files in init (grep found none)
+=== generate ===
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 72 files into /tmp/v2-b0 · version 2.0.0 · SHA PASS
+generate exit=0
+=== copy-back ===
+rsync .claude ok
+cp dotfiles ok
+cp BUILD-REPORT+MANIFEST ok
+=== .gitignore must be untouched ===
+.gitignore
+(no diff above = untouched)
+ BUILD-REPORT.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+=== acceptance ===
+.claude files: 32
+dotfiles ok
+ignored .env
+ignored run/x
+ignored debate/x
+ignored node_modules/x
+=== root SHA check (expect 0) ===
+0
+=== MANIFEST self-entry check ===
+0
+no MANIFEST entry in MANIFEST
+=== §4 baseline checks ===
+--- hooks selftest:
+PASS test-breaker writes api/ (allowed by hook; agent rules forbid) (exit 0)
+PASS main MultiEdit api/x (still allowed) (exit 0)
+PASS main writes .claude/settings.json (exit 2)
+PASS test-breaker writes .claude/hooks/ (exit 2)
+PASS maker writes .claude/settings.json (exit 2)
+--- helpers selftest:
+PASS parallel runs n calls
+PASS uniqueEmail unique over 1000
+PASS paced sends rps x seconds at a steady rate
+PASS paced survives an error as status 0
+PASS latencyStats: p95 on 2xx only, errors counted apart
+--- check-layout selftest:
+  PASS selftest dialogue present at submit: expected pass, got pass
+  PASS selftest dialogue missing at submit: expected fail, got fail: missing required file: chat-logs/all-dialogue.md; missing required file: chat-logs/session-index.md
+PASS check-layout.py --selftest
+--- make-harness-page --check:
+PASS make-harness-page.py --check (agents=10, commands=5, steps=11, tiers=3, cards=4, html 20084 bytes, md 13579 bytes, static, zero network)
+--- make-beginning --check:
+PASS make-beginning.py --check (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+--- make-ending --check:
+PASS make-ending.py --check (5199 bytes, zero network, verdict fixture 4/4, ET time)
+--- export-chat-logs --selftest:
+exported 2 files, 1 sessions into /tmp/tmppg42i0f5/chat-logs
+exported 5 files, 3 sessions into /tmp/tmppg42i0f5/chat-logs
+PASS export-chat-logs.py --selftest (export + redact + leftover detector + dialogue)
+--- env ignored:
+env-ignored
+=== baseline totals ===
+hooks exit=1
+=== baseline totals (counted) ===
+hooks selftest PASS lines: 11
+hooks FAIL lines: 0
+helpers selftest PASS lines: 13
+helpers FAIL lines: 0

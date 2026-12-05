@@ -1,0 +1,97 @@
+# Final verification evidence — post-cleanup root standard
+# Date: Fri 2026-12-04 night ET (Sat 2026-12-05 ~03:20 UTC). Executor: subagent (VM clone).
+# HEAD: 1b5e124 (cleanup commit). All batches 0–5 green + light test green.
+
+## 1. git status --porcelain (expect empty)
+(clean — no output)
+
+## 2. git ls-files breakdown (total 126)
+$ git ls-files | wc -l
+126
+- 77 = generated files listed in MANIFEST.sha256 (the standard harness)
+- 32 = harness-files/ (source)
+- 11 = test-run/improvement/ (PLAN.md, plan_final.md, README.md, HANDOVER.md, evidence/batch-0…5.txt + light-test.txt)
+- 6 = other generated files not hashed in MANIFEST: BUILD-REPORT.md, MANIFEST.sha256,
+  docs/HARNESS-OVERVIEW.md, docs/agents.html, docs/flow.html, harness.html
+77 + 32 + 11 + 6 = 126. ✓
+(note: a naive `git ls-files | grep -F -f <MANIFEST names>` counts 78, not 77 — the extra
+hit is test-run/improvement/README.md, which contains the substring "README.md". That is
+a substring-matching artifact of the grep, not an extra file. The exact breakdown above
+is the correct count.)
+
+## 3. Counts (expected: MANIFEST 77, .claude/ 34)
+$ wc -l < MANIFEST.sha256
+77
+$ find .claude -type f | wc -l
+34
+
+## 4. Root SHA check (expect 0 failures)
+$ grep -v ' \.gitignore$' MANIFEST.sha256 | sha256sum -c - | grep -vc ': OK$'
+0
+(.gitignore is excluded from the check because the committed union .gitignore differs
+from the generated 8-line one by design — see Batch 0.)
+
+## 5. No app files / .env / *.key (each expect 0)
+$ git ls-files | grep -E '^(api|tests)/' | wc -l
+0
+$ git ls-files | grep -E '\.env$|\.key$' | wc -l
+0
+$ ls -a | grep -E '^\.env$' | wc -l
+0
+
+## 6. Root top-level listing (exactly the standard files + test-run/)
+.claude  .dockerignore  .env.example  .git  .gitignore  BUILD-REPORT.md  CLAUDE.md
+MANIFEST.sha256  README.md  breaker-tests  chat-logs  docs  harness-files
+harness.html  test-run  tools  work
+No run/, run-dry/, or other scratch at root. test-run/ holds: improvement/ (plan +
+evidence + HANDOVER) and breaker-tests/node_modules/ (ignored dependency cache, not
+tracked — see HANDOVER cleanup section).
+
+## 7. §4 baseline — final run (all PASS)
+- hooks selftest: 11 PASS / 0 FAIL
+- helpers selftest: 13 PASS / 0 FAIL
+- check-layout.py --selftest: PASS
+- make-harness-page.py --check: PASS (agents=10, commands=7, steps=11, tiers=3, cards=4, html 20511 bytes, md 13946 bytes, static, zero network)
+- make-beginning.py --check: PASS (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+- make-ending.py --check: PASS (6128 bytes, zero network, verdict fixture 4/4, ET time)
+- export-chat-logs.py --selftest: PASS (export + redact + leftover detector + dialogue)
+- env-ignored: .env, run/x, debate/x, node_modules/x — all ignored (4/4)
+
+## 8. Observation — beginning.html / ending.html (NOT a gap; recorded honestly)
+- A pre-cleanup `ls -a` of the repo root listed `beginning.html` and `ending.html`.
+  They are NOT in MANIFEST, NOT tracked (`git ls-files` shows only the generator
+  tools `tools/make-beginning.py` / `tools/make-ending.py`), and NOT ignored
+  (`git check-ignore` exit 1) — so had they existed as untracked files, `git status`
+  would have shown `??` lines. No `git status` in any batch ever showed them.
+- They are absent now, and also absent from both clean generations (/tmp/clean,
+  /tmp/v2-light-test/run) — proving the generator does not produce them. They are
+  RUN outputs: /preflight writes beginning.html when READY (make-beginning.py), and
+  ending.html is written at the end of a run (make-ending.py). Their absence from a
+  clean harness repo is the CORRECT state.
+- No command in any batch of mine creates, writes, or deletes *.html at the repo
+  root (my `rm -rf` commands targeted /tmp scratch folders only). I cannot attribute
+  their brief appearance / disappearance to any of my commands; an outside process
+  (the MEMORY.md watcher diffs during Batches 1–3 prove outside processes touch this
+  workspace) may have generated and removed them. I did NOT restore them: restoring
+  would ADD non-standard, non-MANIFEST files to the root, violating the root standard.
+- If the checker wants them present, they are one command away on event morning:
+  `/preflight` (READY) writes beginning.html; the run writes ending.html.
+
+## 9. Tags + log (final)
+$ git log --format='%h %s' (main, newest first — batch commits + cleanup)
+1b5e124 harness: cleanup — move improvement/ + test artifacts into test-run/
+ee99f30 harness: batch-5 handover
+3bda614 harness: batch-5 verification (no edits)
+d81b406 harness: batch-4 handover
+4a0a2d8 harness: batch-4 contingency commands (B17, B18-slim)
+e93d19a harness: batch-3 handover
+7f096d4 harness: batch-3 event-day safety (B3, B12, B2)
+87cd690 harness: batch-2 handover
+792ed07 harness: batch-2 breaker kit (B4, B5, B6, B7, B8, B9, V1)
+bb7851f harness: batch-1 handover
+b5047d2 harness: batch-1 submit-blocking layout + generator (B13, B14, B10, B11+F4)
+5a99129 harness: batch-0 handover
+40072c3 harness: batch-0 restore .claude/ + dotfiles (B1)
+384557c fix: track root .gitignore (was never committed)
+Tags: pre-upgrade, restored-v2.0.0, upgrade-batch-1, upgrade-batch-2,
+upgrade-batch-3, upgrade-batch-4, upgrade-batch-5. No force-push, no visibility change.

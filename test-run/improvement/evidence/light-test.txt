@@ -1,0 +1,138 @@
+# Light test evidence — upgraded harness runs (minimal copy, scratch repo only)
+# Date: Fri 2026-12-04 night ET (Sat 2026-12-05 ~03:10 UTC). Executor: subagent (VM clone).
+# Base: all batches 0–5 green (HEAD ee99f30, tag upgrade-batch-5). NO fixes were needed.
+# Scope: ONE light test only — empty scratch repo + minimal sample spec. No real spec,
+# no twist, no full rehearsal, no gates, nothing for v3. No app files anywhere.
+
+## 1. Setup (scratch only, /tmp — never the real repo)
+$ rm -rf /tmp/v2-light-test /tmp/v2-light-origin.git && mkdir -p /tmp/v2-light-test
+$ cp -r <repo>/harness-files /tmp/v2-light-test/     # ONLY harness-files/ copied
+$ cd /tmp/v2-light-test && git init -q && git config user.name "light-test" && git config user.email "light-test@example.local"
+$ git init -q --bare /tmp/v2-light-origin.git && git remote add origin /tmp/v2-light-origin.git
+$ printf '# light-test repo (scratch)\n\nEmpty repo prepared the way Felix prepares the event repo: init commit first, harness generated on top.\n' > README.md
+$ git add README.md && git commit -qm "init: empty repo (simulates Felix's beforehand init commit)"
+  (note: `git init` on this VM defaults to branch `master`; renamed to `main` with
+  `git branch -m main` before the push — scratch-only naming, no effect on the real repo)
+$ git push -q origin main
+fe3d927 init: empty repo (simulates Felix's beforehand init commit)
+origin: /tmp/v2-light-origin.git (local bare repo — simulates Felix's repo without touching GitHub)
+harness-files/ copied: 28 entries; VERSION: 2.0.0
+
+## 2. Generate (the event-day command, from the scratch root)
+$ python3 harness-files/generate.py --out run
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 77 files into /tmp/v2-light-test/run · version 2.0.0 · SHA PASS
+run/.gitignore (generated, 8 lines): node_modules / .env / dist / .claude/settings.local.json / run*/ / brain/ / .claude/worktrees/ / *.key
+
+## 3. .gitignore experiment (the proven bug — redone from scratch, measured, not trusted on faith)
+### 3a. TEST A — root .gitignore = UNION version (15 lines, byte-copy of the real repo root .gitignore, incl. `run*/`)
+$ cp <repo>/.gitignore /tmp/v2-light-test/.gitignore
+$ cd run && git add harness-files harness.html docs/HARNESS-OVERVIEW.md docs/agents.html docs/flow.html .claude CLAUDE.md MANIFEST.sha256 BUILD-REPORT.md tools breaker-tests work .gitignore .env.example .dockerignore
+The following paths are ignored by one of your .gitignore files:
+run
+hint: Use -f if you really want to add them.
+git add exit=1
+staged: 0 files
+=> CONFIRMED (matches Felix's /tmp experiment exactly): the union root .gitignore makes
+   `git add` of the harness inside run/ FAIL. If this file sat at the v3 root, /start
+   could NOT commit the harness on event day.
+   (first attempt also showed a pathspec error for `LICENSE` — there is NO root LICENSE
+   in the generated tree; LICENSE is a template in work/templates/, copied to the root
+   by /start step 4c. The stage list was corrected to drop it.)
+
+### 3b. TEST B — root .gitignore = `.DS_Store` ONLY (one line)
+$ printf '.DS_Store\n' > /tmp/v2-light-test/.gitignore
+$ cd run && git add <same explicit path list as 3a>
+git add exit=0
+staged: 103 files (77 generated + 26 harness-files/ source files copied into run/)
+=> CONFIRMED (matches Felix's experiment): with a .DS_Store-only root .gitignore,
+   `git add` PASSES.
+
+### 3c. .env gate still passes under Test B (via the generated run/.gitignore)
+$ printf 'MUSE_AI_API=test-dummy-not-a-real-key\nGEMINI_AI_API=test-dummy-not-a-real-key\n' > .env   (dummy values only — never a real key)
+$ test -f .gitignore && git check-ignore -q .env && echo "gate part 1 OK"     # exit 0: .env IS ignored
+$ git diff --cached --name-only | grep -x .env || echo "gate part 2 OK"         # .env NOT staged
+$ git check-ignore -v .env
+run/.gitignore:2:.env	.env
+$ git status --porcelain | grep -c '?? .env'
+0  (ignored files do not show as untracked)
+=> CONFIRMED: the .env gate passes with the .DS_Store-only root .gitignore, because
+   run/.gitignore (generated, 8 lines) ignores .env.
+
+### 3d. RECOMMENDED v3 root .gitignore (exact content — one line)
+.DS_Store
+Nothing else. In particular: NO `run*/` line (it breaks /start's harness commit — proven
+above, exit 1), NO `/.env.example` line (it breaks `git add .env.example` — proven in
+Batch 0: .env.example is a template that must stay tracked; only .env is ignored, and
+that is handled inside run/ by the generated run/.gitignore). If Felix wants the other
+union lines (node_modules/, dist, *.key, debate/, brain/, …) at the v3 root, each must
+be re-tested against `git add` of the harness paths before event day — they were NOT
+tested here, and any line matching `run/` or a harness path breaks the commit.
+
+## 4. /start checks, verbatim from start.md step 2 (run from inside run/)
+$ git rev-parse --is-inside-work-tree
+true
+$ git rev-parse HEAD
+fe3d927194d47646521bf5d80d7dc01b8204592a
+$ git remote get-url origin
+/tmp/v2-light-origin.git
+$ gh api user --jq .login
+felix-le   (gh IS authenticated as felix-le on this VM; /start prints the account and
+            continues — this check never stops the run)
+=> All repo checks PASS.
+
+## 5. Harness commit (start.md step 3, on top of the init commit)
+$ git commit -qm "chore: harness 2.0.0"
+3a0c3c3 chore: harness 2.0.0
+fe3d927 init: empty repo (simulates Felix's beforehand init commit)
+$ git push -q origin main   → push OK
+$ git show --stat HEAD | tail -1
+103 files changed, 16732 insertions(+)
+Verification from the scratch repo root:
+$ git ls-tree -r --name-only HEAD | grep -c '^run/'
+103
+$ git ls-tree -r --name-only HEAD | grep -E '\.env$|^(api|tests)/' | wc -l
+0  (no .env, no api/, no tests/ in the harness commit)
+(note: `git ls-tree` run from INSIDE run/ lists paths relative to run/ — the first
+`grep -c '^run/'` from inside run/ returned 0 for that reason; the root-relative
+check above is the correct one: 103.)
+
+## 6. Minimal sample spec (fake, scratch only — NOT a real spec)
+run/work/spec.md (6 lines):
+  # Sample Shop (MINIMAL SAMPLE SPEC — light test only, not a real spec)
+  A minimal shop API.
+  - GET /health returns 200 with {"status": "ok"}.
+  - POST /orders creates an order and returns 201 with the order id.
+$ test -s run/work/spec.md && echo PASS   (the /preflight check 10 intake target exists)
+
+## 7. §4 baseline inside run/ (the generated harness in the scratch repo — all PASS)
+- hooks selftest: 11 PASS / 0 FAIL
+- helpers selftest: 13 PASS / 0 FAIL
+- check-layout.py --selftest: PASS
+- make-harness-page.py --check: PASS (agents=10, commands=7, steps=11, tiers=3, cards=4, html 20511 bytes, md 13946 bytes, static, zero network)
+- make-beginning.py --check: PASS (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+- make-ending.py --check: PASS (4947 bytes, zero network, verdict fixture 4/4, ET time)
+- export-chat-logs.py --selftest: PASS (export + redact + leftover detector + dialogue)
+- SHA check inside run/: `sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'` → 0
+- Counts inside run/: MANIFEST 77 lines, .claude/ 34 files.
+
+## 8. NOT RUN (slash commands — Felix only, real Claude Code)
+- /preflight in a scratch run-dry folder (expect READY) and /start itself: NOT RUN here.
+  Slash commands run only in real Claude Code, by Felix on his Mac. What ran here is
+  every check those commands perform that CAN run without Claude Code: the exact
+  /start repo check (§4), the .env gate (§3c), staging + harness commit + push (§5),
+  the spec-intake target (§6), and the §4 baseline (§7).
+- Docker readiness + compose smoke: NOT RUN on this VM (no daemon; see batch-5.txt §§6–7
+  for the exact Mac commands).
+
+## 9. Fix loop: NOT NEEDED
+Nothing failed. No source file was changed during the light test, no re-freeze, no
+re-run. The upgrade is green as committed (HEAD ee99f30, tag upgrade-batch-5).
+
+## 10. v3 copy (restated from the mandate, confirmed by this test)
+- Copy to v3 = harness-files/ ONLY (this test copied only harness-files/ and the
+  generator produced everything else: 77 files, SHA PASS).
+- v3 root .gitignore = exactly `.DS_Store` (one line) — see §3d for the proof and
+  the warning about untested extra lines.
+- No app files: `git ls-files | grep -E '^(api|tests)/'` is empty in the real repo
+  AND in the scratch harness commit (0 lines, §5).

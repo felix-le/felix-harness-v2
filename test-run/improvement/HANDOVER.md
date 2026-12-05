@@ -91,6 +91,34 @@ committed `.gitignore` wins.
 - **Batch 5 has no code commit:** verification only, no source or generated file changed. The table row SHA (`3bda614`) is the evidence commit; the handover commit follows the same two-commit pattern as Batches 0–4.
 - **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
 
+## Light test — PASSED, no fixes needed (after Batch 5, before cleanup)
+
+Scratch repo only (`/tmp/v2-light-test`, local bare origin `/tmp/v2-light-origin.git`).
+Full transcript: `test-run/improvement/evidence/light-test.txt` (was `improvement/evidence/light-test.txt`).
+
+- **Setup:** copied ONLY `harness-files/` into the scratch repo; init commit first (simulates Felix's beforehand init commit), pushed to the local origin. VERSION 2.0.0.
+- **Generate:** `python3 harness-files/generate.py --out run` → **77 files, SHA PASS**.
+- **.gitignore experiment (redone from scratch, measured):**
+  - TEST A — root `.gitignore` = union version (15 lines, byte-copy of the real repo root, incl. `run*/`): `git add` of the harness paths from inside `run/` FAILS, exit 1 — "The following paths are ignored by one of your .gitignore files: run". 0 files staged. Reproduces Felix's finding exactly.
+  - TEST B — root `.gitignore` = `.DS_Store` only (one line): same `git add` PASSES, exit 0, **103 files staged** (77 generated + 26 harness-files/ sources).
+  - **.env gate still passes under Test B** via the generated `run/.gitignore` (8 lines): `test -f .gitignore && git check-ignore -q .env` exits 0 (`run/.gitignore:2:.env`), `.env` NOT in the staged list, dummy `.env` invisible in `git status`.
+- **RECOMMENDED v3 root .gitignore (exact, one line):** `.DS_Store` — nothing else. NO `run*/` (breaks /start's harness commit, proven exit 1), NO `/.env.example` (breaks `git add .env.example`, proven Batch 0). Any other union line re-added at the v3 root must be re-tested against `git add` of the harness paths first — untested here.
+- **/start checks (verbatim, from inside run/):** `git rev-parse --is-inside-work-tree` → true; `git rev-parse HEAD` → init commit; `git remote get-url origin` → local origin URL; `gh api user --jq .login` → `felix-le` (gh IS authenticated on this VM). All PASS.
+- **Harness commit:** `chore: harness 2.0.0` on top of the init commit, pushed to origin. **103 files**, **0** `.env`, **0** `api/`/`tests/` (verified from the scratch repo root).
+- **Minimal sample spec** (fake, 6 lines, scratch only): `test -s work/spec.md` PASS.
+- **§4 baseline inside run/:** all PASS (hooks 11/0, helpers 13/0, check-layout, make-* ×3, export-chat-logs); SHA check 0 failures; MANIFEST 77, `.claude/` 34.
+- **NOT RUN:** `/preflight` (run-dry, expect READY) and `/start` themselves — slash commands run only in real Claude Code, by Felix on his Mac. Docker readiness + compose smoke — NOT RUN on this VM (no daemon; exact Mac commands in `batch-5.txt` §§6–7).
+- **Fix loop: NOT NEEDED.** Nothing failed; no source changed during the light test.
+- **v3 copy (confirmed):** `harness-files/` ONLY; v3 root `.gitignore` = `.DS_Store` only.
+
+## Cleanup — improvement/ + test artifacts moved into test-run/ (after the light test)
+
+- **DELETE NOTHING.** Everything misc moved into ONE tracked folder at the repo root, `test-run/` (verified `git check-ignore -v test-run` does not match — exit 1, not ignored).
+- **New paths:** `improvement/` → `test-run/improvement/` (PLAN.md, plan_final.md, README.md, HANDOVER.md, evidence/ incl. batch-0…5.txt + light-test.txt + final-verification.txt). Checker/reviewer: read the plan + evidence + HANDOVER at `test-run/improvement/`.
+- **`breaker-tests/node_modules/`** (from Batch 2 `npm ci`, gitignored) moved to `test-run/breaker-tests/node_modules/` — NOT deleted, NOT committed (the root `.gitignore` `node_modules/` pattern matches at any depth, so it stays ignored; regenerable with `npm ci`). It is not a work product, just a dependency cache.
+- **Scratch folders stay in /tmp** (not in the repo, not committed): `/tmp/clean` (Batch 5, git-initialised for the layout check), `/tmp/v2-b0`, `/tmp/v2-b3-gen`, `/tmp/v2-b3-clean`, `/tmp/v2-b4-gen`, `/tmp/v2-b4-clean`, `/tmp/v2-light-test` + `/tmp/v2-light-origin.git` (light test). They hold no repo state; the evidence files in `test-run/improvement/evidence/` are the record.
+- **Root after cleanup holds exactly the standard harness files:** the 77 MANIFEST files + `harness-files/` (source) + `.gitignore` (committed union) + `test-run/` (the tracked misc folder). No `run/`, `run-dry/`, or other scratch at root. Final verification output is in `test-run/improvement/evidence/final-verification.txt`.
+
 ## Contest rules — mandate from Felix (2026-12-04 21:38 ET, highest priority)
 
 - Harness preparation is LEGAL; app code (`api/`, `tests/`) before event day is a VIOLATION (disqualification risk). **No app files were created in any batch.** Verified: `git ls-files | grep -E '^(api|tests)/'` is empty (checked at Batch 2 commit).

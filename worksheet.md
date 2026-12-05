@@ -6,10 +6,6 @@ gh repo create felix-harness-v3 --public --clone
 cd felix-harness-v3
 echo "# felix-harness-v3" > README.md
 git add README.md
-git commit -m "init"
-git push -u origin main
-git clone https://github.com/felix-le/felix-harness-v2 /tmp/harness-v2
-cp -r /tmp/harness-v2/harness-files ./harness-files
 cat > .gitignore <<'EOF'
 .DS_Store
 node_modules/
@@ -26,7 +22,12 @@ dist
 .claude/worktrees/
 *.key
 EOF
-cp /tmp/harness-v2/worksheet.md ./worksheet.md
+```
+
+```bash
+# Copy harness files 
+git commit -m "init"
+git push -u origin main
 ```
 
 ## Step 1 — Check Docker (Docker Desktop running)
@@ -44,6 +45,7 @@ docker compose -f /tmp/compose-smoke/compose.yml down -v
 
 ## Step 2 — Generate harness (from v3 root)
 ```bash
+cd <path>/felix-harness-v3
 python3 harness-files/generate.py --out run
 cat run/BUILD-REPORT.md
 ```

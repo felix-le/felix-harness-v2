@@ -33,7 +33,7 @@ cp /tmp/harness-v2/worksheet.md ./worksheet.md
 ```bash
 docker run --rm node:22-alpine node -e "console.log('ok')"
 docker pull postgres:16-alpine >/dev/null && echo pg-ok
-mkdir -p /tmp/compose-smoke && cd /tmp/compose-smoke && cat > compose.yml <<'EOF'
+mkdir -p /tmp/compose-smoke && cat > /tmp/compose-smoke/compose.yml <<'EOF'
 services:
   db: { image: postgres:16-alpine, environment: { POSTGRES_PASSWORD: pw }, healthcheck: { test: ["CMD","pg_isready","-U","postgres"], interval: 2s, retries: 20 } }
   t:  { image: postgres:16-alpine, depends_on: { db: { condition: service_healthy } }, environment: { PGPASSWORD: pw }, command: ["psql","-h","db","-U","postgres","-c","select 1"] }
@@ -44,7 +44,6 @@ docker compose -f /tmp/compose-smoke/compose.yml down -v
 
 ## Step 2 — Generate harness (from v3 root)
 ```bash
-cd ~/felix-harness-v3
 python3 harness-files/generate.py --out run
 cat run/BUILD-REPORT.md
 ```
@@ -83,7 +82,6 @@ sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
 
 ## Step 7 — Verify app before submit (inside `run/`)
 ```bash
-cd ~/felix-harness-v3/run
 docker compose up -d
 curl -s http://localhost:8080/health
 docker compose down
@@ -91,7 +89,6 @@ docker compose down
 
 ## Step 8 — Submit (19:00, inside `run/`)
 ```bash
-cd ~/felix-harness-v3/run
 git push
 git tag submission
 git push origin submission

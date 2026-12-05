@@ -46,6 +46,7 @@ committed `.gitignore` wins.
 | 0 | 40072c3 | 72 | PASS | Restore B1: .claude/ 32 files, dotfiles, root SHA 0 failures, §4 baseline 11/11 hooks + 13/13 helpers + 5 Python checks PASS. BUILD-REPORT.md regenerated (timestamp + source commit 5534eea only). |
 | 1 | b5047d2 | 75 | PASS | B13+B14+B10+B11(F4): reports/ allow-list, FINAL-REPORT @g3, gen-openapi.ts (TODO(J7), empty-table guard), templates INDEX.md + LICENSE (byte-identical to v1). v1 fixture submit 47 → 1 (only D-33 jsonl, B15 deferred). §4 baseline all PASS. |
 | 2 | 792ed07 | 75 | PASS | B4+B5+B6+B7+B8+B9+V1: malformedIdStatus/missingIdStatus, authIdRoute (collect-time NOT RUN), PROFILE single-declaration guard + `vitest list` smoke (null + simulated J1 fill), contended run(i, token) with beforeAll batches, NUL 30 s + moved before contention, exact vitest commands + forbidden list, root vitest.config.ts recipe (include). §4 baseline all PASS. |
+| 3 | 7f096d4 | 75 | PASS | B3+B12+B2: preflight 1a/1b (real container start blocks READY), port-8080 fix by port (lsof/ss) + refused re-check, DB-exists assertion + re-provision per 12-ops §4, RUNBOOK prep step 6 (1b on event machine) + 09:30 row, BUILD-HARNESS §3 checks 5/11/12 (duplicate 9 fixed), BUILD-REPORT "Generated into:" + re-verify warning, counts 71→75. B12 live proof: lsof kill + wrapper-kill trap confirmed + ss variant, all killed. §4 baseline all PASS. |
 
 ## Batch 2 — deviations and decisions
 
@@ -58,6 +59,18 @@ committed `.gitignore` wins.
 - **CONTRACT template error shape:** flat shape chosen (v1 G1-approved contract is flat; the kit's `gen-openapi.ts` ErrorBody and `helpers.ts` default are flat) with a "spec wins" comment; check order gains 409.
 - **X18:** no X18 line existed in the `cards/INDEX.md` template (only the X1 example row); added an X18 row with B4's expected-status wording ("from CONTRACT (malformedIdStatus), never assume 404").
 - **Three freezes in Batch 2** (initial + D-26 comment reword + D-27 wording fix); all runs are in `improvement/evidence/batch-2.txt`. `breaker-tests/node_modules/` (from `npm ci`) is gitignored and stays out of the commit; it is removed in the final cleanup.
+
+## Batch 3 — deviations and decisions
+
+- **Freeze needs `--force` on re-generation into the same folder:** `generate.py`'s guard rejects an existing output folder holding generated files (`.claude`, `CLAUDE.md`, … are not in its `allowed` set). The first `--freeze` without `--force` failed with "already holds […] (use --force to overwrite)". Used `--freeze --force`; freeze then wrote SHA256SUMS (75 files) and the clean regen gave SHA PASS. This is a generator UX quirk, not a Batch 3 file change.
+- **B2 step 4 "Verified in place" line NOT appended to the root BUILD-REPORT.md:** BUILD-REPORT.md is a generated file pinned in MANIFEST.sha256 — hand-appending a line would make the root SHA check fail (1 failure) in every later batch. The in-place verification (root `sha256sum -c MANIFEST.sha256`: 0 failures, 75 files) is recorded in `improvement/evidence/batch-3.txt` + this row instead. The B2 acceptance grep (`grep -c "re-verify\|Verified in place" BUILD-REPORT.md` ≥ 1) is satisfied by the generator-written "re-verify" warning line (count = 1). The generator's `From: harness-files commit` line now shows the real HEAD at generation (`792ed07 (+uncommitted changes)` — the known §2 property; the next generation after this commit records `7f096d4`).
+- **B2 header count set to 75, not B2's "78":** PLAN.md B2's "78" was the pre-plan_final estimate (B10 +1, B11 +2, B17 +1, B18 +2). plan_final's operative final is 77 (B18-slim drops the tool), and the current count after Batches 1–3 is 75 (77 after Batch 4's 2 new commands). The header and §1 now say 75; they are updated again in Batch 4.
+- **14-preflight-checks.md new row numbered "2b":** inserting the container-run check after row 2 without renumbering rows 3–34 (a 32-line renumber for one row). The list is ordered by impact and 1b belongs right after the compose-up row.
+- **RUNBOOK prep step 2 "71 files" → "75 files":** the same stale count as the BUILD-HARNESS header; fixed in the same edit since B2 already touches RUNBOOK.
+- **B3 dry-run proof (1b on a machine where containers work) = NOT RUN on this VM:** Docker cannot run containers here (proven in the v1 run). The proof must come from the event machine (Felix's Mac); RUNBOOK prep step 6 now says so explicitly. `/preflight` itself only runs in real Claude Code — also NOT RUN here, for Felix on Mac.
+- **B12 trap test (PLAN.md Part C) simulated without tsx:** no app in v2, so the wrapper was `bash -c "python3 -m http.server … & wait"` instead of a tsx server. The trap reproduced exactly (wrapper PID killed, server still answering, then port-based kill stopped it). The plan_final verbatim proof (port 18089, `lsof`) and the Linux `ss` variant also ran and passed; transcripts in `improvement/evidence/batch-3.txt`.
+- **No app files created.** Verified again at this commit: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
+- **MEMORY.md updated by an outside process during this batch** (refresh of the same facts — v2 upgrade, v3 copy = harness-files/ only, .gitignore union bug). No effect on the harness work.
 
 ## Contest rules — mandate from Felix (2026-12-04 21:38 ET, highest priority)
 

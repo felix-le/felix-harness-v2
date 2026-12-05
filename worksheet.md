@@ -75,11 +75,11 @@ sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
 
 ## Step 6 — During the day (in Claude Code)
 ```
-/flow-status
-/twist <text>
-/speedup
-/stop-to-submit
-/resume-flow
+/flow-status      # Show where the flow is (step, job, what runs now, what is next, anything waiting on you). Read-only.
+/twist <text>     # Twist arrived: paste the twist text (or file path). Saves it, parks the running job, runs the G2 twist path.
+/speedup          # Short on time: cut non-essentials (never the spec, gates, green commit or push). Asks once to confirm.
+/resume-flow      # Continue in a new session: reads STATUS + git state, prints a 5-line handoff, continues without asking.
+/stop-to-submit   # Stop now and submit what exists: DONE/NOT DONE summary, submit layout check, commit, push, tag submission. (Already does Step 8.)
 ```
 
 ## Step 7 — Verify app before submit (inside `run/`)
@@ -91,6 +91,7 @@ docker compose down
 
 ## Step 8 — Submit (19:00, inside `run/`)
 ```bash
+# Skip this step if you already used /stop-to-submit (it already pushed and tagged).
 git push
 git tag submission
 git push origin submission

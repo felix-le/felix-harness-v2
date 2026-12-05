@@ -12,11 +12,17 @@ git clone https://github.com/felix-le/felix-harness-v2 /tmp/harness-v2
 cp -r /tmp/harness-v2/harness-files ./harness-files
 cat > .gitignore <<'EOF'
 .DS_Store
-node_modules
+node_modules/
 .env
+/harness/
+brain/**
+!brain/*/
+!brain/*/FINAL-PLAN.md
+.claude/commands/brain-combat.md
+debate/
+run-*.tgz
 dist
 .claude/settings.local.json
-brain/
 .claude/worktrees/
 *.key
 EOF

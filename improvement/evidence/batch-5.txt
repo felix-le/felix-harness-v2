@@ -1,0 +1,96 @@
+# Batch 5 evidence — Verification (no edits)
+# Date: Fri 2026-12-04 night ET (Sat 2026-12-05 ~03:00 UTC). Executor: subagent (VM clone).
+# Base: Batch 4 code commit 4a0a2d8 (main HEAD at verification). No source or generated
+# file was changed in this batch — verification only.
+
+## 1. Clean generate — the event-day command, into a throwaway place
+$ rm -rf /tmp/clean && python3 harness-files/generate.py --out /tmp/clean
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 77 files into /tmp/clean · version 2.0.0 · SHA PASS
+
+## 2. No-leak check
+$ test ! -e /tmp/clean/improvement && test ! -e /tmp/clean/debate && echo no-leak
+no-leak: OK
+(The generator copies only harness-files/ + generated output; improvement/ and debate/
+are repo-root folders and do not leak into the generated tree.)
+
+## 3. SHA check inside /tmp/clean
+$ (cd /tmp/clean && sha256sum -c MANIFEST.sha256 | grep -vc ': OK$')
+0
+
+## 4. Layout check at step8 inside /tmp/clean
+$ (cd /tmp/clean && python3 tools/check-layout.py --phase step8) | grep -i unexpected | wc -l
+0
+Full output: "FAIL check-layout.py --phase step8 (23 problem(s))" — ALL 23 are "missing",
+ZERO are "unexpected". The 23 missing entries are run-time artifacts (created by /start,
+the J1 scaffold job, and the gates — NOT harness files):
+  beginning.html, Dockerfile, docker-compose.yml, package.json, package-lock.json,
+  tsconfig.json, LICENSE, api/src/**/*.ts, tests/**/*.test.ts, work/INDEX.md,
+  work/STATUS.md, work/spec.md (spec-public=yes), work/requirements.md, work/plan.md,
+  work/checks.md, work/usage-log.md, work/domain/*.md, work/jobs/*.md,
+  work/gates/gate-G1.md, work/reviews/arch-review-G1.md, work/reviews/doc-review-*.md,
+  work/logs/*_preflight.md, work/logs/*_s[0-9]*.md
+Per plan_final: "missing" lines are expected on a fresh scaffold; only "unexpected"
+lines fail. Acceptance (0 unexpected) PASSES.
+
+DEVIATION (documented, not hidden): the verbatim plan_final command fails before any
+layout is evaluated — `check-layout.py` reads `git ls-files`, and /tmp/clean is not a
+git repo: "FAIL git ls-files failed in /tmp/clean: fatal: not a git repository", exit 2.
+Run verbatim, the `grep -i unexpected | wc -l` would print 0 VACUOUSLY (the tool never
+ran). To get a REAL check I initialised git in the scratch folder only
+(`cd /tmp/clean && git init -q && git add -A`) — same technique as the Batch 1 v1
+fixture — and re-ran. The 0 above is the real tool's output on a tracked tree.
+No file in the real repo was touched by this.
+
+## 5. §4 baseline inside /tmp/clean (all PASS)
+- hooks selftest: 11 PASS / 0 FAIL
+- helpers selftest: 13 PASS / 0 FAIL
+- check-layout.py --selftest: PASS
+- make-harness-page.py --check: PASS (agents=10, commands=7, steps=11, tiers=3, cards=4, html 20511 bytes, md 13946 bytes, static, zero network)
+- make-beginning.py --check: PASS (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+- make-ending.py --check: PASS (4818 bytes, zero network, verdict fixture 4/4, ET time)
+- export-chat-logs.py --selftest: PASS (export + redact + leftover detector + dialogue)
+- env-ignored inside /tmp/clean: `git check-ignore -q .env` exits 0 (ignored OK) via the
+  generated 8-line run/.gitignore; `run/x` is also ignored (generated .gitignore `run*/`).
+- Counts inside /tmp/clean: MANIFEST 77 lines, .claude/ 34 files.
+
+## 6. Docker readiness — NOT RUN on this VM (no Docker daemon)
+$ docker info --format '{{.ServerVersion}}'
+failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is
+correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such
+file or directory
+$ docker run --rm hello-world
+failed to connect to the docker API at unix:///var/run/docker.sock; (same error)
+There is NO Docker daemon on this VM (no socket at /var/run/docker.sock). Both Batch 5
+step-3 commands are NOT RUN here — NOT a failure of the harness. Exact commands for
+Felix on the Mac (event machine, Docker Desktop running):
+  docker run --rm node:22-alpine node -e "console.log('ok')"     # expect: ok
+  docker pull postgres:16-alpine >/dev/null && echo pg-ok        # expect: pg-ok
+
+## 7. Compose smoke — NOT RUN on this VM (same reason)
+Exact commands for Felix on the Mac:
+  mkdir -p /tmp/compose-smoke && cd /tmp/compose-smoke && cat > compose.yml <<'EOF'
+  services:
+    db: { image: postgres:16-alpine, environment: { POSTGRES_PASSWORD: pw }, healthcheck: { test: ["CMD","pg_isready","-U","postgres"], interval: 2s, retries: 20 } }
+    t:  { image: postgres:16-alpine, depends_on: { db: { condition: service_healthy } }, environment: { PGPASSWORD: pw }, command: ["psql","-h","db","-U","postgres","-c","select 1"] }
+  EOF
+  docker compose -f /tmp/compose-smoke/compose.yml up --abort-on-container-exit --exit-code-from t   # expect: "1 row", exit 0
+  docker compose -f /tmp/compose-smoke/compose.yml down -v
+
+## 8. /preflight in a scratch run-dry folder — NOT RUN here (Felix only, real Claude Code)
+Per plan_final: only Felix, in a real Claude Code session, runs /preflight in a scratch
+`python3 harness-files/generate.py --out run-dry` folder → expect READY. Slash commands
+are not run by non-Claude agents. Recorded here as a Mac step; NOT faked as PASS.
+
+## 9. Final state at Batch 5 (repo root, before the light test + cleanup)
+- HEAD: Batch 4 handover (d81b406); Batch 4 code 4a0a2d8; tag upgrade-batch-4.
+- MANIFEST 77 lines, .claude/ 34 files, root SHA check 0 failures (verified in Batch 4;
+  no file changed since).
+- No app files: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).
+- `git status --porcelain` in the repo root: clean except this evidence file + HANDOVER.md
+  (committed as the Batch 5 commits below).
+- Scratch folders used in this batch (all in /tmp, NOT in the repo): /tmp/clean (git
+  initialised for the layout check — see §4), /tmp/v2-b3-gen, /tmp/v2-b3-clean,
+  /tmp/v2-b4-gen, /tmp/v2-b4-clean, /tmp/v2-b0 (Batch 0 clean folder, kept for the
+  Batch 4 settings.json diff). They are removed/moved in the cleanup step after the
+  light test, per the endgame orders (nothing deleted before then).

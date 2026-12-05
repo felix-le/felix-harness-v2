@@ -213,6 +213,22 @@ R chat-logs/session-index.md @submit
                              {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": "", "chat-logs/all-dialogue.md": "", "chat-logs/session-index.md": ""}, "submit", "yes", True)
     ok &= _run_selftest_case("dialogue missing at submit", base_tree,
                              {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": ""}, "submit", "yes", False)
+    # B13: reports/ is allowed (A) at submit, never required
+    reports_tree = base_tree.replace(
+        "ROOT chat-logs\n",
+        "ROOT chat-logs\nROOT reports\nA reports/**\n")
+    ok &= _run_selftest_case("reports present at submit", reports_tree,
+                             {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": "", "chat-logs/all-dialogue.md": "", "chat-logs/session-index.md": "", "reports/README.md": "", "reports/FINAL-REPORT.md": ""}, "submit", "yes", True)
+    ok &= _run_selftest_case("reports absent at submit", reports_tree,
+                             {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": "", "chat-logs/all-dialogue.md": "", "chat-logs/session-index.md": ""}, "submit", "yes", True)
+    # B14: docs/FINAL-REPORT.md required at g3
+    g3_tree = base_tree.replace(
+        "R docs/openapi.json @g3\n",
+        "R docs/openapi.json @g3\nR docs/FINAL-REPORT.md @g3\n")
+    ok &= _run_selftest_case("FINAL-REPORT present at g3", g3_tree,
+                             {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": "", "docs/FINAL-REPORT.md": ""}, "g3", "yes", True)
+    ok &= _run_selftest_case("FINAL-REPORT absent at g3", g3_tree,
+                             {"README.md": "", "docs/CONTRACT.md": "", "work/spec.md": "", "docs/openapi.json": "{}", "docs/adr/0010-foo.md": ""}, "g3", "yes", False)
     print("PASS check-layout.py --selftest" if ok else "FAIL check-layout.py --selftest")
     return 0 if ok else 1
 

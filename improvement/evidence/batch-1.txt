@@ -1,0 +1,166 @@
+=== BATCH 1: regenerate + freeze ===
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b1 · version 2.0.0 · SHA FROZEN (75 files written to harness-files/SHA256SUMS)
+--- clean regen (expect SHA PASS) ---
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b1-v · version 2.0.0 · SHA PASS
+--- diff vs repo root (expect only Batch 1 files) ---
+Files /tmp/v2-b1-v/.claude/commands/start.md and ./.claude/commands/start.md differ
+Files /tmp/v2-b1-v/BUILD-REPORT.md and ./BUILD-REPORT.md differ
+Files /tmp/v2-b1-v/MANIFEST.sha256 and ./MANIFEST.sha256 differ
+Files /tmp/v2-b1-v/tools/check-layout.py and ./tools/check-layout.py differ
+Only in /tmp/v2-b1-v/tools: gen-openapi.ts
+Only in /tmp/v2-b1-v/work/templates: INDEX.md
+Only in /tmp/v2-b1-v/work/templates: LICENSE
+--- copy back ---
+--- root SHA check (expect 0) ---
+0
+--- file counts (expect MANIFEST 75, .claude 32) ---
+75
+32
+--- gen-openapi.ts syntax check ---
+/home/hatch/workspace/felix-harness-v2-read/tools/gen-openapi.ts:25
+const ERRORS: Record<string, Array<[number, string, string]>> = {};
+      ^^^^^^
+
+SyntaxError: Missing initializer in const declaration
+    at checkSyntax (node:internal/main/check_syntax:84:5)
+
+Node.js v24.22.1
+--- gen-openapi.ts: run (expect import failure only, proving TS parses) ---
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/home/hatch/workspace/felix-harness-v2-read/api/src/app.js' imported from /home/hatch/workspace/felix-harness-v2-read/tools/gen-openapi.ts
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///home/hatch/workspace/felix-harness-v2-read/api/src/app.js'
+}
+
+Node.js v24.22.1
+exit=1
+--- LICENSE byte check ---
+LICENSE byte-identical
+--- guard present (static) ---
+46:      'gen-openapi: ERRORS table is empty — fill it from docs/CONTRACT.md §5 ' +
+4
+=== §4 baseline ===
+PASS main writes breaker-tests (exit 2)
+PASS main writes relative breaker-tests (exit 2)
+PASS maker writes breaker-tests (exit 2)
+PASS test-breaker writes breaker-tests (exit 0)
+PASS security-breaker writes (exit 0)
+PASS main writes api/ (exit 0)
+PASS test-breaker writes api/ (allowed by hook; agent rules forbid) (exit 0)
+PASS main MultiEdit api/x (still allowed) (exit 0)
+PASS main writes .claude/settings.json (exit 2)
+PASS test-breaker writes .claude/hooks/ (exit 2)
+PASS maker writes .claude/settings.json (exit 2)
+PASS waitHealthy
+PASS api sends JSON and bearer token
+PASS api sends raw body
+PASS expectError passes on right status+code
+PASS expectError fails on wrong status
+PASS expectError fails on wrong code
+PASS expectNoLeak fails on SQL in body
+PASS expectNoLeak passes on clean body
+PASS parallel runs n calls
+PASS uniqueEmail unique over 1000
+PASS paced sends rps x seconds at a steady rate
+PASS paced survives an error as status 0
+PASS latencyStats: p95 on 2xx only, errors counted apart
+  PASS selftest spec-public=yes, spec present: expected pass, got pass
+  PASS selftest spec-public=no, spec present: expected fail, got fail: forbidden file (spec-public=no): work/spec.md; unexpected file: work/spec.md
+  PASS selftest spec-public=no, spec absent: expected pass, got pass
+  PASS selftest F logs/** vs work/logs/x: expected pass, got pass
+  PASS selftest F logs/** vs logs/x: expected fail, got fail: unexpected top-level entry: logs (from logs/x.md); forbidden files match logs/**: logs/x.md
+  PASS selftest later-phase openapi at step8: expected pass, got pass
+  PASS selftest ADR 0010 at g3: expected pass, got pass
+  PASS selftest missing CONTRACT: expected fail, got fail: missing required file: docs/CONTRACT.md
+  PASS selftest unexpected file: expected fail, got fail: unexpected top-level entry: stray.txt (from stray.txt); unexpected file: stray.txt
+  PASS selftest dialogue present at submit: expected pass, got pass
+  PASS selftest dialogue missing at submit: expected fail, got fail: missing required file: chat-logs/all-dialogue.md; missing required file: chat-logs/session-index.md
+  PASS selftest reports present at submit: expected pass, got pass
+  PASS selftest reports absent at submit: expected pass, got pass
+  PASS selftest FINAL-REPORT present at g3: expected pass, got pass
+  PASS selftest FINAL-REPORT absent at g3: expected fail, got fail: missing required file: docs/FINAL-REPORT.md
+PASS check-layout.py --selftest
+PASS make-harness-page.py --check (agents=10, commands=5, steps=11, tiers=3, cards=4, html 20084 bytes, md 13579 bytes, static, zero network)
+PASS make-beginning.py --check (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+PASS make-ending.py --check (5333 bytes, zero network, verdict fixture 4/4, ET time)
+exported 2 files, 1 sessions into /tmp/tmpoauj5bji/chat-logs
+exported 5 files, 3 sessions into /tmp/tmpoauj5bji/chat-logs
+PASS export-chat-logs.py --selftest (export + redact + leftover detector + dialogue)
+env-ignored
+=== Batch 1 acceptance ===
+ok-gen-openapi
+ok-templates
+192:R work/templates/INDEX.md
+193:R work/templates/LICENSE
+205:R tools/gen-openapi.ts
+50:ROOT reports
+52:# ---------- reports (D-30: user-ordered handover folder — allowed, never required) ----------
+53:A reports/**
+155:R docs/FINAL-REPORT.md @g3
+=== v1 fixture: BEFORE (v1 files, expect 47) ===
+FAIL check-layout.py --phase submit (47 problem(s)):
+  - unexpected top-level entry: reports (from reports/CAPACITY.md)
+  - unexpected top-level entry: reports (from reports/CONTRACT.md)
+  - unexpected top-level entry: reports (from reports/DECISIONS.md)
+  - unexpected top-level entry: reports (from reports/FINAL-REPORT.md)
+  - unexpected top-level entry: reports (from reports/METRICS.md)
+  - unexpected top-level entry: reports (from reports/README.md)
+  - unexpected top-level entry: reports (from reports/STATUS.md)
+  - unexpected top-level entry: reports (from reports/TWIST-LOG.md)
+  - unexpected top-level entry: reports (from reports/additional.md)
+  - unexpected top-level entry: reports (from reports/break-step7.md)
+  - unexpected top-level entry: reports (from reports/doc-review-J7.md)
+  - unexpected top-level entry: reports (from reports/doc-review-step8.md)
+  - unexpected top-level entry: reports (from reports/domain-attack-cases.md)
+  - unexpected top-level entry: reports (from reports/domain-contract-decisions.md)
+  - unexpected top-level entry: reports (from reports/domain-invariants.md)
+  - unexpected top-level entry: reports (from reports/gate-G1.md)
+  - unexpected top-level entry: reports (from reports/gate-G2.md)
+  - unexpected top-level entry: reports (from reports/gate-G3.md)
+  - unexpected top-level entry: reports (from reports/plan.md)
+  - unexpected top-level entry: reports (from reports/preflight.md)
+  - unexpected top-level entry: reports (from reports/session-index.md)
+  - unexpected top-level entry: reports (from reports/session-log.md)
+  - missing required group: chat-logs/**/*.jsonl
+  - unexpected file: docs/FINAL-REPORT.md
+  - unexpected file: reports/CAPACITY.md
+  - unexpected file: reports/CONTRACT.md
+  - unexpected file: reports/DECISIONS.md
+  - unexpected file: reports/FINAL-REPORT.md
+  - unexpected file: reports/METRICS.md
+  - unexpected file: reports/README.md
+  - unexpected file: reports/STATUS.md
+  - unexpected file: reports/TWIST-LOG.md
+  - unexpected file: reports/additional.md
+  - unexpected file: reports/break-step7.md
+  - unexpected file: reports/doc-review-J7.md
+  - unexpected file: reports/doc-review-step8.md
+  - unexpected file: reports/domain-attack-cases.md
+  - unexpected file: reports/domain-contract-decisions.md
+  - unexpected file: reports/domain-invariants.md
+  - unexpected file: reports/gate-G1.md
+  - unexpected file: reports/gate-G2.md
+  - unexpected file: reports/gate-G3.md
+  - unexpected file: reports/plan.md
+  - unexpected file: reports/preflight.md
+  - unexpected file: reports/session-index.md
+  - unexpected file: reports/session-log.md
+  - unexpected file: tools/gen-openapi.ts
+=== v1 fixture: AFTER (new check-layout + TARGET-TREE + 2 new templates, expect <=1) ===
+FAIL check-layout.py --phase submit (1 problem(s)):
+  - missing required group: chat-logs/**/*.jsonl

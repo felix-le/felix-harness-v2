@@ -540,6 +540,7 @@ Precondition: the harness was generated into this folder from the repo root (`py
    - **`.env` gate (before the harness commit):** `test -f .gitignore && git check-ignore -q .env` must exit 0, **and** `git diff --cached --name-only | grep -x .env` must print nothing. If either fails: STOP, do not commit, print the fix (re-generate `.gitignore`: `python3 harness-files/generate.py --out . --force`, `git rm --cached .env`). Never read or print `.env`.
 4. Create `work/STATUS.md` from `work/templates/STATUS.md` and the first log file `work/logs/YYYYMMDD-HHMM_<harness-version>_s1.md` (time in ET: `TZ=America/Toronto date +%Y%m%d-%H%M`). Copy the summary line of the newest `work/logs/*_preflight.md` (READY/NOT READY, `External AI`, `Muse API`, `Gemini API`) into the s1 log and into STATUS.
 4b. **Base branch.** `main`. Write it to STATUS `Base branch`. Everywhere in the flow, "`main`" means this base branch. Write `run_start` (ET, from `date`) to STATUS: the elapsed clock counts from it.
+4c. **Record files.** Before the first job, the scribe creates the record files: copy from templates (never hand-write) `work/checks.md` (from `work/templates/checks.md`), `work/INDEX.md` (from `work/templates/INDEX.md`), and `LICENSE` at the repo root (from `work/templates/LICENSE`); create `work/usage-log.md` with the calibration header (scribe agent, usage-log rule — there is no template for it). Each creation is one line in STATUS.
 5. **Spec intake.** Ask: `Paste spec text or file path`. Text → save verbatim to `work/spec.md`; path → copy bytes verbatim (no reformat/trim). Record source + SHA-256 in `work/STATUS.md`. Ask once, with QUESTIONS Part A: `May work/spec.md be public?` Record the answer in `work/STATUS.md`. `no` → append `work/spec.md` to `.gitignore` **before the first `work/` commit**; the scribe writes one `docs/DECISIONS.md` row recording the organizers' refusal. No answer by submission time → commit `work/spec.md` (the spec was given openly to every participant) and the scribe writes one `docs/DECISIONS.md` row at submit: `work/spec.md committed: no answer on publishing arrived by submission time; remove in one commit if the organizers object`. Non-product text → print `>>> NEED YOU: The input does not look like a product/API spec. Paste the spec text or a valid file path` and stop: do NOT create `work/spec.md`, do NOT write a SHA, do NOT commit, do NOT start `reader`. Then commit `work/`: `docs: spec and flow records`. Push. Run `reader` on `work/spec.md` → `work/requirements.md`, write a 1-page brief (including the QUESTIONS Part A organizer answers and every Part B override) and print `>>> NEED YOU: confirm or correct`. Wait for the human's reply — the orchestrator cannot wake itself after 5 minutes, so it never auto-proceeds.
 6. Run usage reading U0 (`.claude/skills/flow/SKILL.md` §8) before step 1.
 7. Print the flow map (`DISPLAY.md` §2).
@@ -2436,4 +2437,55 @@ Every row has all 7 columns **in this order** (Exit numeric, Tier ∈ {`ran`, `r
 - **Affected existing tests:** (found by `grep` on the files this job touches; they must stay green: maker gate)
 - **Breakers:** T1 two separate · T2 one combined run (two files) · T3 re-run existing tests
 - **Fix of:** (link to work/breaks/break-*.md, only for a fix job)
+```
+
+## `work/templates/INDEX.md`
+
+```
+# Index — work/
+
+One line per file group: what lives there, who writes it. The scribe keeps this current at step 8 (one line per file group with count + link).
+
+| File / group | Written by | What lives there |
+|---|---|---|
+| `STATUS.md` | orchestrator | Current step, job, gate, timebox, last green commit, External AI, Muse / Gemini ON/OFF |
+| `spec.md` | orchestrator (from the human's paste or path) | The spec text verbatim + source + SHA-256 |
+| `requirements.md` | reader | R1..Rn requirements and A1..An ambiguities |
+| `plan.md` | planner | Decision table, contract draft, data model, invariants, jobs |
+| `checks.md` | everyone | Every check run, with tier `ran` / `read` / `hypothesis` |
+| `usage-log.md` | scribe | Usage readings (U0, U3) + token-proxy rows |
+| `domain/` | planner | Domain pack (3 files: contract decisions, invariants, attack cases) |
+| `jobs/` | orchestrator | One job file per maker job |
+| `gates/` | judge | Gate decisions with the rule applied |
+| `reviews/` | architect / doc-reviewer | Architecture reviews + doc-review rounds |
+| `breaks/` | breakers | Failures with curl repro, and guard proofs |
+| `logs/` | scribe | Per-step log files + preflight logs |
+| `raw/` | maker / breaker | Raw command output the judge relies on (e.g. Vitest runs) |
+| `templates/` | harness | Blank templates for the files above |
+```
+
+## `work/templates/LICENSE`
+
+```
+MIT License
+
+Copyright (c) 2026 Felix Le
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```

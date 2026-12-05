@@ -47,6 +47,10 @@ ROOT docs
 ROOT work
 ROOT tools
 ROOT chat-logs
+ROOT reports
+
+# ---------- reports (D-30: user-ordered handover folder — allowed, never required) ----------
+A reports/**
 
 # ---------- root files ----------
 R README.md
@@ -148,6 +152,7 @@ R docs/TWIST-LOG.md
 R docs/HARNESS-OVERVIEW.md
 R docs/agents.html
 R docs/flow.html
+R docs/FINAL-REPORT.md @g3
 R docs/openapi.json @g3
 R docs/adr/0000-template.md
 A docs/adr/[0-9][0-9][0-9][0-9]-*.md
@@ -165,6 +170,7 @@ R work/checks.md
 R work/usage-log.md
 G work/domain/*.md
 G work/jobs/*.md
+A work/jobs/.gitkeep
 R work/gates/gate-G1.md
 O work/gates/gate-G2.md
 R work/gates/gate-G3.md @submit
@@ -183,6 +189,8 @@ R work/templates/job.md
 R work/templates/checks.md
 R work/templates/break.md
 R work/templates/decision-card.md
+R work/templates/INDEX.md
+R work/templates/LICENSE
 
 # ---------- tools (generated) ----------
 R tools/muse-review.sh
@@ -194,6 +202,7 @@ R tools/make-ending.py
 R tools/make-harness-page.py
 R tools/check-layout.py
 R tools/export-chat-logs.py
+R tools/gen-openapi.ts
 
 # ---------- chat-logs (export-chat-logs.py at cleanup step 0 and before the final push) ----------
 A chat-logs/.gitkeep

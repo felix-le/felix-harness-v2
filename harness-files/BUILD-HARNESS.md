@@ -69,6 +69,7 @@ tools/make-ending.py
 tools/make-harness-page.py
 tools/export-chat-logs.py
 tools/check-layout.py
+tools/gen-openapi.ts
 docs/CONTRACT.md
 docs/DECISIONS.md
 docs/BEYOND-SPEC.md
@@ -85,6 +86,8 @@ work/templates/job.md
 work/templates/checks.md
 work/templates/break.md
 work/templates/decision-card.md
+work/templates/INDEX.md
+work/templates/LICENSE
 chat-logs/.gitkeep
 work/logs/.gitkeep
 ```
@@ -128,6 +131,7 @@ Effort: judge high, architect high, rest omit `effort:` (default; `effort: mediu
 - `make-beginning.py` inputs: agent frontmatter models, `SKILL.md` steps. `make-ending.py` inputs: `work/logs/*`, `work/STATUS.md`, `work/usage-log.md`, `docs/METRICS.md`, `docs/TWIST-LOG.md`, `docs/TIMELINE.md`, git log.
 - Output: one static HTML file each, no network. Every number links to its source file and line. Beginning shows planned agents, steps, and stop point. Ending shows points, token usage, job table, twist log, and evidence links.
 - Check: `python3 tools/make-beginning.py --check` and `python3 tools/make-ending.py --check` pass; neither imports sockets nor fetches remote URLs.
+- `tools/gen-openapi.ts` → `docs/openapi.json` (J7, re-run at step 8 after any CONTRACT change): regenerates the OpenAPI spec from the running app's swagger plugin plus a deterministic CONTRACT overlay (Bearer auth, flat error shape, per-endpoint error codes from CONTRACT §5). The `ERRORS` table is filled by J7 from CONTRACT — never hand-edit `docs/openapi.json`.
 
 ## 3. Checks
 

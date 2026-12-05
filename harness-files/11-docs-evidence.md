@@ -17,7 +17,7 @@
 | `docs/METRICS.md` | Time per step, breaker rounds, defects found, **cost of the run** (tokens by agent, 5-hour and weekly usage at start and end, minutes) | **A scoped docs job in step 8** (maker writes, doc-reviewer checks), not left to G3 |
 | `docs/TIMELINE.md` | Timeline for judges: time · step · result (DONE / FAIL) · evidence link (gate, job, break). Built from the log and `git log` | Step 8, same docs job (maker writes, doc-reviewer checks against the log) |
 | `docs/adr/` | 3–5 ADRs for real decisions (Q52) | Step 8 |
-| OpenAPI | Generated from the Fastify schemas (Q54). **The number of operations (path + method) must equal the number of endpoints in the CONTRACT**; the doc-reviewer counts operations, not paths. Swagger is registered **before every route**, including `/health` | Step 8 |
+| OpenAPI | Generated from the Fastify schemas (Q54). **The number of operations (path + method) must equal the number of endpoints in the CONTRACT**; the doc-reviewer counts operations, not paths. Swagger is registered **before every route**, including `/health`. `docs/openapi.json` is generated only by `tools/gen-openapi.ts` (J7, then re-run at step 8 after any CONTRACT change). Never hand-edit `openapi.json`; a hand edit is overwritten without warning and the diff is a docs defect | Step 8 |
 
 **Showing judges the process** (Felix, 02/12): the judges grade the repo, not the terminal, so the process must be readable in two minutes.
 

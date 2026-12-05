@@ -116,6 +116,7 @@ You cannot run `/compact` and cannot measure your context. Rely on **automatic c
 | Trigger | Action |
 |---|---|
 | Timebox over | Stop the job, record it. Split it or give it to a new maker with the failure context. Second overrun → escalate. Warn at 80% (`DISPLAY.md`) |
+| Running short on time | The human types `/speedup` (`.claude/commands/speedup.md`): it asks once to confirm, then cuts non-essentials — T3 scope first, then T2. never cut: the spec's acceptance criteria, any gate verdict, the final green commit, the push. Record the cut list + new finish in STATUS and DECISIONS |
 | Same breaker failure 3 rounds (T1 cap; T2 max 2 rounds; T3 no new rounds) | Decision card (A fix again / B drop the behaviour and record it / C escalate). Judge picks, except security or invariant issues → escalate. **B is never allowed for security or invariant work of a done R** |
 | New package needed | In the approved list → judge. Outside → escalate |
 | Maker test vs breaker test conflict | `docs/CONTRACT.md` decides. If silent, the judge decides and updates the contract |

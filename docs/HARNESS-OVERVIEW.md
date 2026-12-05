@@ -100,7 +100,9 @@ T3: new maker → GREEN → scope check → commit on job branch → re-run exis
 | `/flow-status` | Show where the flow is right now. Read-only; changes nothing. |
 | `/preflight` | Check the machine is ready for the event. Run at 09:30. Read-only except its own log file; prints a fix for each failed item. |
 | `/resume-flow` | Continue the flow in a new orchestrator session. Reads STATUS and git state, reports in 5 lines, then continues without asking. |
+| `/speedup` | Trade scope for time when the day runs short. Human-only; asks once to confirm, then cuts non-essentials. Never cuts the spec, gates, green commit or push. |
 | `/start` | Start the whole build from work/spec.md. Runs steps 1-9 of the flow without asking, except for judge escalations. Never creates a repo and never asks for one: Felix creates the repo and its init commit beforehand. |
+| `/stop-to-submit` | Stop mid-day and submit what exists. Human-only; pauses all build work, writes a DONE / NOT DONE summary, runs the submit layout check, commits, pushes, tags submission. |
 | `/twist` | The organisers' twist arrived. Usage - /twist <the twist text or a file path>. Saves Part 2 only, parks the running job, and runs the G2 path (twist-handler → architect → G2 judge → planner → delta jobs). Works at any moment of the run. |
 
 ## External AI reviewers

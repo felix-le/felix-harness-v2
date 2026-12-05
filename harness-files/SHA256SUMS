@@ -11,7 +11,9 @@ be017f8c21ebd8d81cc9fcd6b7a66b866b57c520efd240aff9f78d0187445369  .claude/agents
 2f5d62b011f8739f5b21276e51955373764010be1e1d0605829fd66bb6ab0bc8  .claude/commands/flow-status.md
 4385c2cb05aecc6301a67195e93e4caede79ae8cd62fdfa7de2e7e07f42b4665  .claude/commands/preflight.md
 80d499686a1a19807c05ca76ebf9f0bd5698efed50b168d0316777ae108b85e6  .claude/commands/resume-flow.md
+5e56304b1070c41595134f96c9152b8c3333516500f128f462f88018d778abde  .claude/commands/speedup.md
 36c239f3ebe8a7e1964a04bb5ddbc736bd70151144bdb30fe488e0dcd6939408  .claude/commands/start.md
+e2f28761294c3f77ecfaf19c9692a2c5b78e1d17f8af3e5b592c092e99ff9be7  .claude/commands/stop-to-submit.md
 cfaa31b49787fde4b5537a478e16ab2dbd36f448eac8bb21668e6e1922212111  .claude/commands/twist.md
 16b91cd6424d14ef94367335102a9f5b1594d1cced16a1eb46181292131ff4bd  .claude/hooks/compact-handoff.py
 69ad2a341eb405861fca45c2fbc902759a0e729dcdcd3be54674314b2d0991a8  .claude/hooks/guard-breaker-tests.py
@@ -22,7 +24,7 @@ c923305dc774bf2bb2d390b163185de248cf7111af7abfc65b6039addeaf4976  .claude/skills
 76b6b9b5cee4e0d01e11a3671f40a19204d8e5adda9b235659df93b14716cfcf  .claude/skills/flow/LOAD.md
 c88acf0f6deb5abaef8a6981a70a4e1f53fbff35e75a5fabdf29b0592b766e19  .claude/skills/flow/SCAFFOLD.md
 8ff2f358fd7c13b281a2b81addc7022d863a639e06c1b1b07582a6beeb268d57  .claude/skills/flow/SECURITY.md
-116cfa37c2192a6f6520074c9905c85d15979c7425573c93f8f54670de95be85  .claude/skills/flow/SKILL.md
+fea100259c26dcec3bb77add7692a41d07f53cb2c32c1a1eb08c54e56692673a  .claude/skills/flow/SKILL.md
 601749fae5e2c0723a221b36e6a8a5dc2e55b529be9bd82654236ecb56e9dfa6  .claude/skills/flow/TWIST.md
 56b60d24dc888bc1b6794a77c374a5f309a3c61d5cf3060ffc1befb826354bef  .claude/skills/flow/VERIFY.md
 2a87ca29fe854c373f4e2a19c9d4efed7b0229315bd9d7a0b44be3798accd200  .claude/skills/flow/cards/C1-identity.md

@@ -9,7 +9,7 @@
 | # | Do | Expect |
 |---|---|---|
 | 1 | In a git checkout of this repo: `mkdir -p run` | empty `run/` inside the repo (never generate into the repo root) |
-| 2 | `python3 harness-files/generate.py --out run && cd run` | `generated 75 files … SHA PASS` · `harness.html + docs/HARNESS-OVERVIEW.md: written` · `harness-files/` copied into `run/` |
+| 2 | `python3 harness-files/generate.py --out run && cd run` | `generated 77 files … SHA PASS` · `harness.html + docs/HARNESS-OVERVIEW.md: written` · `harness-files/` copied into `run/` |
 | 3 | Re-check: `bash .claude/hooks/selftest.sh` · `node breaker-tests/helpers.selftest.ts` · `python3 tools/make-beginning.py --check` · `python3 tools/make-ending.py --check` · `python3 tools/make-harness-page.py --check` | 11/11, 13/13, PASS ×3 |
 | 4 | Open `harness.html` in a browser: the harness, the flow, the work sheet, every agent and its powers. It is static (live progress: `/flow-status`) | — |
 | 5 | Keep a copy: `tar -czf ../run-$(cat harness-files/VERSION).tgz -C .. run` | `run-<version>.tgz` in the repo root |

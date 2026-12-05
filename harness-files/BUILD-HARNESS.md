@@ -2,7 +2,7 @@
 
 **Rule:** a folder holding only `harness-files/` must produce a working harness. The md files are authoritative; one stdlib parser, `generate.py`, extracts them byte-exact (no LLM retyping, no copy from a prior harness). No history is shipped.
 
-**Command:** in a git checkout of this repo: `python3 harness-files/generate.py --out run` → 75 files + `MANIFEST.sha256` + `BUILD-REPORT.md` + `harness.html` + `docs/HARNESS-OVERVIEW.md`, with `harness-files/` copied into `run/`. Never generate into the repo root (the generator refuses). Run it in prep, not on the run day: the folder holds everything from the start. Dry-run: `--out run-dry`. Backup: `run-<version>.tgz` in the repo root; the version lives in `harness-files/VERSION` and in `BUILD-REPORT.md`, never in a folder name.
+**Command:** in a git checkout of this repo: `python3 harness-files/generate.py --out run` → 77 files + `MANIFEST.sha256` + `BUILD-REPORT.md` + `harness.html` + `docs/HARNESS-OVERVIEW.md`, with `harness-files/` copied into `run/`. Never generate into the repo root (the generator refuses). Run it in prep, not on the run day: the folder holds everything from the start. Dry-run: `--out run-dry`. Backup: `run-<version>.tgz` in the repo root; the version lives in `harness-files/VERSION` and in `BUILD-REPORT.md`, never in a folder name.
 
 ## 0. Inputs
 
@@ -10,7 +10,7 @@
 
 Build order: `generate.py` writes every file in §1 from `generated-code.md` (non-md bytes) and `generated-templates.md` (md verbatim), writes the two empty `.gitkeep` files, substitutes `<harness-version>` (§4), checks the set equals §1 and the SHA list; then run §3. `00-event.md` through `16-progress-display.md` win over templates on any conflict: fix the template in `generated-*.md`, never the generated copy.
 
-`generated-code.md`: one fenced block per non-md generated file, exact bytes, path as heading. Includes `breaker-tests/package-lock.json`, `.claude/settings.json`, `.claude/hooks/*`, `tools/*.py`, `tools/*.sh`, `.gitignore`. `generated-templates.md`: one fenced block per md generated file, verbatim, path as heading. Check: SHA-256 of each generated file equals `SHA256SUMS` (hashes of the 75 §1 files for the current `VERSION`). After a template edit or a `VERSION` change: generate, pass §3 checks 1/3/8, then `generate.py --out <tmp> --freeze`, then re-generate in a clean folder and confirm `SHA check: PASS`.
+`generated-code.md`: one fenced block per non-md generated file, exact bytes, path as heading. Includes `breaker-tests/package-lock.json`, `.claude/settings.json`, `.claude/hooks/*`, `tools/*.py`, `tools/*.sh`, `.gitignore`. `generated-templates.md`: one fenced block per md generated file, verbatim, path as heading. Check: SHA-256 of each generated file equals `SHA256SUMS` (hashes of the 77 §1 files for the current `VERSION`). After a template edit or a `VERSION` change: generate, pass §3 checks 1/3/8, then `generate.py --out <tmp> --freeze`, then re-generate in a clean folder and confirm `SHA check: PASS`.
 
 ## 1. Files to generate
 
@@ -33,7 +33,9 @@ README.md
 .claude/commands/flow-status.md
 .claude/commands/preflight.md
 .claude/commands/resume-flow.md
+.claude/commands/speedup.md
 .claude/commands/start.md
+.claude/commands/stop-to-submit.md
 .claude/commands/twist.md
 .claude/hooks/compact-handoff.py
 .claude/hooks/guard-breaker-tests.py

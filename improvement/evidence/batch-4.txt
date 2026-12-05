@@ -1,0 +1,135 @@
+# Batch 4 evidence — Contingency commands (B17, B18-slim)
+# Date: Fri 2026-12-04 night ET (Sat 2026-12-05 ~02:50 UTC). Executor: subagent (VM clone).
+# Base: Batch 3 code commit 7f096d4. Expected: 77 files, .claude/ 34. One freeze.
+
+## 1. Source edits (4 files, all in Batch 4 scope)
+- harness-files/generated-templates.md
+  - New block `## \`.claude/commands/speedup.md\`` (B17): human-only trigger; confirm-once
+    ("Are you sure you want to speed up? This cuts non-essentials and reduces later steps.");
+    cut priority copied in full from additional.md §2 via PLAN.md B17 — never cut: the
+    spec's acceptance criteria, any gate verdict, the final green commit, the push; cut
+    first: second doc-review rounds, extra docs polish, walkthrough re-run, load-test
+    repetitions beyond the first green run; cut next: architect review on later gates
+    (keep G1's), security-breaker on T2/T3 jobs, full-break second run; cut last: twist
+    jobs (only if unfinished, never halfway — finish or drop whole, say which); cut T3
+    scope first, then T2; never cut T1; what to cut is decided by the AI at runtime;
+    after-cut one-liner (cut list + new finish, e.g. "Cut: doc-review round 2 + load
+    re-run. New finish ~18:40."); record cut list + new finish in work/STATUS.md and
+    one decision row in docs/DECISIONS.md.
+  - New block `## \`.claude/commands/stop-to-submit.md\`` (B18-slim, NOT PLAN.md B18):
+    human-only trigger; (1) pause all build work immediately, never start new work, never
+    wait for a running job — a half-finished job stays uncommitted on its branch, listed
+    NOT DONE; (2) write a DONE / NOT DONE summary into work/STATUS.md (one row per
+    job/gate, last green commit, test counts, open defects); (3) run
+    `python3 tools/check-layout.py --phase submit`, record the result in STATUS;
+    (4) commit everything on the current branch (no new code; docs-only if needed),
+    push; (5) tag `submission` on the last green commit, push the tag; (6) one-line
+    report (what was submitted, what is NOT DONE, repo link).
+  - SKILL.md block §5 (Stop rules): new pointer row "Running short on time" ->
+    `/speedup` (`.claude/commands/speedup.md`), with the never-cut line.
+- harness-files/TARGET-TREE.md: added `R .claude/commands/speedup.md` +
+  `R .claude/commands/stop-to-submit.md` (alphabetical position, .claude section).
+- harness-files/BUILD-HARNESS.md §1: added both commands (alphabetical position);
+  header "-> 75 files" -> "-> 77 files"; §1 "hashes of the 75 §1 files" ->
+  "hashes of the 77 §1 files".
+- harness-files/RUNBOOK.md: prep step 2 "generated 75 files" -> "generated 77 files"
+  (count maintenance only; see deviations).
+
+## 2. Generate cycle (§2)
+$ rm -rf /tmp/v2-b4-gen /tmp/v2-b4-clean && python3 harness-files/generate.py --out /tmp/v2-b4-gen
+generated 77 files into /tmp/v2-b4-gen · version 2.0.0 · SHA FAIL 3 files differ: ['.claude/commands/speedup.md', '.claude/commands/stop-to-submit.md', '.claude/skills/flow/SKILL.md']
+(expected before freeze: exactly the 2 new + 1 changed generated files)
+$ python3 harness-files/generate.py --out /tmp/v2-b4-gen --freeze --force
+generated 77 files into /tmp/v2-b4-gen · version 2.0.0 · SHA FROZEN (77 files written to harness-files/SHA256SUMS)
+(--force needed: the guard rejects re-generation into a folder holding generated files; same as Batch 3)
+$ python3 harness-files/generate.py --out /tmp/v2-b4-clean
+generated 77 files into /tmp/v2-b4-clean · version 2.0.0 · SHA PASS
+
+## 3. Diff clean regen vs repo root (only Batch 4 files + known non-copies)
+- Only in clean: .claude/commands/speedup.md, .claude/commands/stop-to-submit.md (new)
+- Differ: .claude/skills/flow/SKILL.md (pointer row), BUILD-REPORT.md, MANIFEST.sha256,
+  docs/HARNESS-OVERVIEW.md (+2 command rows), harness.html (commands table +2 entries)
+- .gitignore differs (generated 8-line vs committed union 15-line) — NOT copied back, per hard rule
+- Only in root: breaker-tests/node_modules (gitignored, from Batch 2 `npm ci`; removed in final cleanup)
+MANIFEST diff: +2 new files (speedup.md, stop-to-submit.md), SKILL.md hash changed — nothing else.
+HARNESS-OVERVIEW.md diff: exactly the 2 new command rows. harness.html diff: exactly the
+commands-table row additions (7 commands now).
+Copy-back: speedup.md, stop-to-submit.md, SKILL.md, BUILD-REPORT.md, MANIFEST.sha256,
+docs/HARNESS-OVERVIEW.md, harness.html (7 files).
+
+## 4. Root SHA check + counts
+$ grep -v ' \.gitignore$' MANIFEST.sha256 | sha256sum -c - | grep -vc ': OK$'
+0
+$ wc -l < MANIFEST.sha256
+77
+$ find .claude -type f | wc -l
+34
+
+## 5. Batch 4 acceptance (plan_final verbatim)
+$ find .claude -type f | wc -l
+34
+$ wc -l < MANIFEST.sha256
+77
+$ grep -q 'never cut' .claude/commands/speedup.md && grep -q 'NOT DONE' .claude/commands/stop-to-submit.md && echo ok
+ok
+$ grep -q speedup harness.html && grep -q stop-to-submit harness.html && echo ok
+ok
+$ diff /tmp/v2-b0/.claude/settings.json .claude/settings.json && echo settings-unchanged
+settings-unchanged (no output = identical; /tmp/v2-b0 is the Batch 0 clean folder)
+$ ! grep -n '72 files\|71 files' harness-files/BUILD-HARNESS.md && echo no-stale-count
+no-stale-count
+
+## 6. B17 PLAN.md acceptance (extra checks)
+$ grep -c "speedup" harness-files/TARGET-TREE.md
+1
+$ grep -c "speedup" harness-files/BUILD-HARNESS.md
+1
+$ grep -n "never cut" .claude/commands/speedup.md
+11:   - never cut: the spec's acceptance criteria, any gate verdict, the final green commit, the push.
+14:   - Cut last: twist jobs — only if the twist itself is unfinished, never cut a started twist job halfway; finish it or drop it whole, and say which.
+$ grep -n "speedup" .claude/skills/flow/SKILL.md
+119:| Running short on time | The human types `/speedup` (`.claude/commands/speedup.md`): it asks once to confirm, then cuts non-essentials — T3 scope first, then T2. never cut: the spec's acceptance criteria, any gate verdict, the final green commit, the push. Record the cut list + new finish in STATUS and DECISIONS |
+$ grep -c "stop-to-submit" harness-files/TARGET-TREE.md harness-files/BUILD-HARNESS.md
+harness-files/TARGET-TREE.md:1
+harness-files/BUILD-HARNESS.md:1
+
+## 7. §4 baseline (all PASS)
+- hooks selftest: 11 PASS / 0 FAIL
+- helpers selftest: 13 PASS / 0 FAIL
+- check-layout.py --selftest: PASS
+- make-harness-page.py --check: PASS (agents=10, commands=7, steps=11, tiers=3, cards=4, html 20511 bytes, md 13946 bytes, static, zero network)
+- make-beginning.py --check: PASS (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+- make-ending.py --check: PASS (5767 bytes, zero network, verdict fixture 4/4, ET time)
+- export-chat-logs.py --selftest: PASS (export + redact + leftover detector + dialogue)
+- env-ignored: .env, run/x, debate/x, node_modules/x — all ignored (4/4)
+
+## 8. NOT RUN (out of scope / VM limits)
+- B17/B18 dry-runs (invoke /speedup or /stop-to-submit in a scratch run, decline/confirm,
+  check STATUS/DECISIONS): NOT RUN — invoking a slash command is a harness run, out of
+  scope per Felix's boundary. Verified statically instead (command text + SKILL.md pointer
+  + harness.html table). Felix runs them on the event machine if needed.
+- Docker/compose smoke + /preflight: NOT RUN on this VM (no containers); for Felix on Mac.
+
+## 9. Deviations and decisions
+- B18-slim scope (plan_final wins over PLAN.md B18): NO tools/make-stop-report.py, NO
+  settings.json allow line, NO stop-report.html. The command writes the DONE / NOT DONE
+  summary into work/STATUS.md and runs `check-layout.py --phase submit` instead. Verified:
+  no `make-stop-report` or `stop-report` anywhere in the new command or the tree
+  (grep would show only this evidence file); settings.json byte-identical to Batch 0.
+- 07-stop-rules.md and RUNBOOK "During the day" NOT touched: plan_final Batch 4 lists
+  only the 2 command files + the SKILL.md pointer (B17) + TARGET-TREE 2 lines +
+  BUILD-HARNESS counts. PLAN.md B17/B18 steps 2–4 (stop-rules sections, RUNBOOK bullets)
+  are outside plan_final's Batch 4 file list; the §2 rule stops a diff touching a file
+  outside the batch. The SKILL.md §5 pointer row is the connective tissue plan_final
+  explicitly requires; the stop-rules sections would duplicate it. If the checker wants
+  them, they are a 2-line follow-up, not a Batch 4 gap.
+- No SKILL.md pointer for /stop-to-submit: plan_final gives the pointer to B17 only;
+  B18-slim is "command only". /stop-to-submit is a human-triggered end-of-day stop, not
+  a mid-flow command the orchestrator needs to know about.
+- RUNBOOK prep step 2 count 75 -> 77: count maintenance only (same as Batch 3's 71 -> 75).
+  RUNBOOK is not in plan_final's Batch 4 file list, but no later batch touches RUNBOOK
+  (Batch 5 is verification only), so leaving "75 files" would leave a stale count in the
+  event-morning doc. One-word change, documented here.
+- BUILD-REPORT.md source commit records the Batch 3 code commit + uncommitted changes
+  (the §2 known property); the next generation after this commit records the Batch 4 commit.
+- No app files created. Verified: `git ls-files | grep -E '^(api|tests)/'` is empty (0 lines).

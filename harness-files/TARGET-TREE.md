@@ -93,7 +93,9 @@ R .claude/agents/twist-handler.md
 R .claude/commands/flow-status.md
 R .claude/commands/preflight.md
 R .claude/commands/resume-flow.md
+R .claude/commands/speedup.md
 R .claude/commands/start.md
+R .claude/commands/stop-to-submit.md
 R .claude/commands/twist.md
 R .claude/hooks/compact-handoff.py
 R .claude/hooks/guard-breaker-tests.py

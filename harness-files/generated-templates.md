@@ -520,6 +520,28 @@ description: Continue the flow in a new orchestrator session. Reads STATUS and g
 7. Continue the flow from the recorded step, including a pending architect review or a twist (`TWIST.md`). Do not ask the human anything that the flow does not require.
 ```
 
+## `.claude/commands/speedup.md`
+
+```
+---
+description: Trade scope for time when the day runs short. Human-only; asks once to confirm, then cuts non-essentials. Never cuts the spec, gates, green commit or push.
+---
+
+# /speedup
+
+Trigger: the human types `/speedup`. Human-only — the orchestrator never self-triggers it.
+
+1. Ask exactly once: `Are you sure you want to speed up? This cuts non-essentials and reduces later steps.` Proceed only on confirmation. A "no" ends the command with no change.
+2. Cut, in this order (what to cut is decided by the AI at runtime — there is no fixed protected list beyond the never-cut line):
+   - never cut: the spec's acceptance criteria, any gate verdict, the final green commit, the push.
+   - Cut first: second doc-review rounds, extra docs polish, the walkthrough re-run, load-test repetitions beyond the first green run.
+   - Cut next: the architect review on later gates — keep G1's — the security-breaker on T2/T3 jobs, the full-break second run.
+   - Cut last: twist jobs — only if the twist itself is unfinished, never cut a started twist job halfway; finish it or drop it whole, and say which.
+   - Cut T3 scope first, then T2 scope. Never cut T1.
+3. State in one line what was cut and the new expected finish time, e.g. `Cut: doc-review round 2 + load re-run. New finish ~18:40.`
+4. Record: append the cut list + new finish to `work/STATUS.md` and add one decision row to `docs/DECISIONS.md`, so a later reader knows what was dropped and why.
+```
+
 ## `.claude/commands/start.md`
 
 ```
@@ -563,6 +585,25 @@ Follow `.claude/skills/flow/SKILL.md` §1 step by step, from step 1 (reader) to 
 
 ## 3. End
 Before G3, run the pre-G3 checklist (`JUDGE-RULES.md` §10). At G3 `SUBMIT`: tag `submission`, push the tag (with the current gh account), print the `ALL DONE` block (`DISPLAY.md`) with the repo URL, then run cleanup (`SKILL.md` §10).
+```
+
+## `.claude/commands/stop-to-submit.md`
+
+```
+---
+description: Stop mid-day and submit what exists. Human-only; pauses all build work, writes a DONE / NOT DONE summary, runs the submit layout check, commits, pushes, tags submission.
+---
+
+# /stop-to-submit
+
+Trigger: the human types `/stop-to-submit`. Human-only — the orchestrator never self-triggers it.
+
+1. Pause all build work immediately. Never start new work. Never wait for a running job to finish cleanly — a half-finished job stays uncommitted on its branch and is listed as NOT DONE.
+2. Write a DONE / NOT DONE summary into `work/STATUS.md`: one row per job/gate with DONE / NOT DONE, the last green commit, current test counts (maker + kit), any known open defect.
+3. Run `python3 tools/check-layout.py --phase submit` and record the result in `work/STATUS.md`.
+4. Commit everything on the current branch (no new code; docs-only commit if needed for the summary), then push, so the judges have the repo link.
+5. Tag `submission` on the last green commit and push the tag.
+6. Report back in one line: what was submitted, what is NOT DONE, the repo link.
 ```
 
 ## `.claude/commands/twist.md`
@@ -1310,6 +1351,7 @@ You cannot run `/compact` and cannot measure your context. Rely on **automatic c
 | Trigger | Action |
 |---|---|
 | Timebox over | Stop the job, record it. Split it or give it to a new maker with the failure context. Second overrun → escalate. Warn at 80% (`DISPLAY.md`) |
+| Running short on time | The human types `/speedup` (`.claude/commands/speedup.md`): it asks once to confirm, then cuts non-essentials — T3 scope first, then T2. never cut: the spec's acceptance criteria, any gate verdict, the final green commit, the push. Record the cut list + new finish in STATUS and DECISIONS |
 | Same breaker failure 3 rounds (T1 cap; T2 max 2 rounds; T3 no new rounds) | Decision card (A fix again / B drop the behaviour and record it / C escalate). Judge picks, except security or invariant issues → escalate. **B is never allowed for security or invariant work of a done R** |
 | New package needed | In the approved list → judge. Outside → escalate |
 | Maker test vs breaker test conflict | `docs/CONTRACT.md` decides. If silent, the judge decides and updates the contract |

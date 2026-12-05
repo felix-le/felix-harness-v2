@@ -148,6 +148,8 @@ All must PASS and be logged. **Gate before the prep repo was cleaned (2026-12-03
 9. `python3 tools/export-chat-logs.py --selftest` passes (incl. the dialogue selftest: multi-session, session switch, redact, Claude one-line summary) and the export writes `chat-logs/all-dialogue.md` + `chat-logs/session-index.md`. The dialogue files are written at runtime by `tools/export-chat-logs.py`, not by `generate.py`.
 10. `python3 tools/check-layout.py --selftest` passes.
 9. Dark theme present: `beginning.html` / `ending.html` written by the generators contain `#0b0f14`, and the generated `harness.html` uses its dark palette (grep `background:#1d2433`). BUILD-REPORT records a real source commit (never "unknown"; `generate.py` fails otherwise).
+13. Kit collection smoke — in the generated folder, `npx --prefix breaker-tests vitest list` (Vitest 3.2.7 — that version has a `list` subcommand and no `--collect` or `--list` flag; if the version changes, re-verify the command first) exits 0 and lists the framework tests. Run at generation time (with PROFILE still null — collection must succeed even though the tests fail loudly on the missing profile) and again at J1 after PROFILE is filled.
+14. Exact vitest commands — `work/templates/job.md` contains the mandatory `Test command (exact):` line; the dry-run proves by `vitest list` that the documented maker command collects nothing under `breaker-tests/` and the kit command collects nothing under `tests/`.
 
 ## 4. Changes vs templates
 

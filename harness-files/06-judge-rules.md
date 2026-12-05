@@ -29,6 +29,7 @@ The quality of a gate comes from **these rules**, not from how clever the agent 
 |---|---|
 | Invalid body or missing field | 400 |
 | Resource does not exist | 404 |
+| Malformed id vs missing id | The CONTRACT must state **both** statuses separately (malformed-id status and missing-id status); missing → G1 blocks the gate (reject). If the spec is silent: malformed id = 400 (a validation error), missing id = 404. |
 | Unique conflict | 409 |
 | Business rule broken | 422 (or 409 for contention / state conflicts, cards C2, C3) |
 | Wrong Content-Type | 415 |

@@ -1,0 +1,160 @@
+=== BATCH 2: regenerate + freeze ===
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2 · version 2.0.0 · SHA FROZEN (75 files written to harness-files/SHA256SUMS)
+--- clean regen (expect SHA PASS) ---
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2-v · version 2.0.0 · SHA PASS
+--- diff vs repo root (expect only Batch 2 files) ---
+Files /tmp/v2-b2-v/.claude/agents/maker.md and ./.claude/agents/maker.md differ
+Files /tmp/v2-b2-v/.claude/agents/test-breaker.md and ./.claude/agents/test-breaker.md differ
+Files /tmp/v2-b2-v/.claude/skills/flow/JUDGE-RULES.md and ./.claude/skills/flow/JUDGE-RULES.md differ
+Files /tmp/v2-b2-v/.claude/skills/flow/VERIFY.md and ./.claude/skills/flow/VERIFY.md differ
+Files /tmp/v2-b2-v/.claude/skills/flow/cards/INDEX.md and ./.claude/skills/flow/cards/INDEX.md differ
+Files /tmp/v2-b2-v/BUILD-REPORT.md and ./BUILD-REPORT.md differ
+Files /tmp/v2-b2-v/MANIFEST.sha256 and ./MANIFEST.sha256 differ
+Files /tmp/v2-b2-v/breaker-tests/framework.test.ts and ./breaker-tests/framework.test.ts differ
+Files /tmp/v2-b2-v/breaker-tests/routes.ts and ./breaker-tests/routes.ts differ
+Files /tmp/v2-b2-v/docs/CONTRACT.md and ./docs/CONTRACT.md differ
+Files /tmp/v2-b2-v/work/templates/job.md and ./work/templates/job.md differ
+--- copy back ---
+--- root SHA check (expect 0) ---
+0
+--- file counts (expect MANIFEST 75, .claude 32) ---
+75
+32
+=== §4 baseline ===
+PASS main writes breaker-tests (exit 2)
+PASS main writes relative breaker-tests (exit 2)
+PASS maker writes breaker-tests (exit 2)
+PASS test-breaker writes breaker-tests (exit 0)
+PASS security-breaker writes (exit 0)
+PASS main writes api/ (exit 0)
+PASS test-breaker writes api/ (allowed by hook; agent rules forbid) (exit 0)
+PASS main MultiEdit api/x (still allowed) (exit 0)
+PASS main writes .claude/settings.json (exit 2)
+PASS test-breaker writes .claude/hooks/ (exit 2)
+PASS maker writes .claude/settings.json (exit 2)
+PASS waitHealthy
+PASS api sends JSON and bearer token
+PASS api sends raw body
+PASS expectError passes on right status+code
+PASS expectError fails on wrong status
+PASS expectError fails on wrong code
+PASS expectNoLeak fails on SQL in body
+PASS expectNoLeak passes on clean body
+PASS parallel runs n calls
+PASS uniqueEmail unique over 1000
+PASS paced sends rps x seconds at a steady rate
+PASS paced survives an error as status 0
+PASS latencyStats: p95 on 2xx only, errors counted apart
+  PASS selftest spec-public=yes, spec present: expected pass, got pass
+  PASS selftest spec-public=no, spec present: expected fail, got fail: forbidden file (spec-public=no): work/spec.md; unexpected file: work/spec.md
+  PASS selftest spec-public=no, spec absent: expected pass, got pass
+  PASS selftest F logs/** vs work/logs/x: expected pass, got pass
+  PASS selftest F logs/** vs logs/x: expected fail, got fail: unexpected top-level entry: logs (from logs/x.md); forbidden files match logs/**: logs/x.md
+  PASS selftest later-phase openapi at step8: expected pass, got pass
+  PASS selftest ADR 0010 at g3: expected pass, got pass
+  PASS selftest missing CONTRACT: expected fail, got fail: missing required file: docs/CONTRACT.md
+  PASS selftest unexpected file: expected fail, got fail: unexpected top-level entry: stray.txt (from stray.txt); unexpected file: stray.txt
+  PASS selftest dialogue present at submit: expected pass, got pass
+  PASS selftest dialogue missing at submit: expected fail, got fail: missing required file: chat-logs/all-dialogue.md; missing required file: chat-logs/session-index.md
+  PASS selftest reports present at submit: expected pass, got pass
+  PASS selftest reports absent at submit: expected pass, got pass
+  PASS selftest FINAL-REPORT present at g3: expected pass, got pass
+  PASS selftest FINAL-REPORT absent at g3: expected fail, got fail: missing required file: docs/FINAL-REPORT.md
+PASS check-layout.py --selftest
+PASS make-harness-page.py --check (agents=10, commands=5, steps=11, tiers=3, cards=4, html 20084 bytes, md 13579 bytes, static, zero network)
+PASS make-beginning.py --check (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+PASS make-ending.py --check (5493 bytes, zero network, verdict fixture 4/4, ET time)
+exported 2 files, 1 sessions into /tmp/tmpl3pokkt0/chat-logs
+exported 5 files, 3 sessions into /tmp/tmpl3pokkt0/chat-logs
+PASS export-chat-logs.py --selftest (export + redact + leftover detector + dialogue)
+env-ignored
+=== Batch 2 acceptance (plan_final) ===
+1
+ok-malformed
+ok-authIdRoute
+ok-no-hardcoded
+NUL line=123 contention line=118
+238:- **Root `vitest.config.ts` (J1 may create it):** `include: ['tests/**/*.test.ts']` — the maker suite collects only `tests/`, never `breaker-tests/` (B9). Never a bare `exclude:` — it drops Vitest's default excludes (node_modules, dist, …); if an exclude is ever needed, it must extend the defaults explicitly.
+=== B6 source count ===
+1
+=== B4 remaining 404s in framework.test.ts ===
+56:  it("unknown route without token → 404 in the CONTRACT error shape (no global auth)", async () => {
+61:        expectError(r, 404);
+71:      // A long id is a wrong-format id: its status comes from CONTRACT (malformedIdStatus), never a hard-coded 404 (D-21).
+96:    // different CONTRACT statuses (missingIdStatus, default 404; malformedIdStatus).
+97:    expectError(a, P.missingIdStatus ?? 404);
+109:        // missing id → missingIdStatus (default 404); 422 covers validation variants.
+110:        expect([P.malformedIdStatus, P.missingIdStatus ?? 404, 422]).toContain(r.status);
+=== BATCH 2 (re-freeze after D-26 comment reword) ===
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2 · version 2.0.0 · SHA FROZEN (75 files written to harness-files/SHA256SUMS)
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2-v · version 2.0.0 · SHA PASS
+--- diff vs repo root ---
+Files /tmp/v2-b2-v/BUILD-REPORT.md and ./BUILD-REPORT.md differ
+Files /tmp/v2-b2-v/MANIFEST.sha256 and ./MANIFEST.sha256 differ
+Files /tmp/v2-b2-v/breaker-tests/framework.test.ts and ./breaker-tests/framework.test.ts differ
+0
+--- order check (exact plan_final commands) ---
+NUL line=123 contention line=132
+order-ok
+123:  it("NUL byte (\\u0000) in a string field → 400, never 500", { timeout: 30000 }, async () => {
+=== npm ci + vitest list (PROFILE null: collection must succeed) ===
+
+added 50 packages in 2s
+
+15 packages are looking for funding
+  run `npm fund` for details
+framework.test.ts > framework: routing, ids and enumeration (every spec) > unknown route without token → 404 in the CONTRACT error shape (no global auth)
+framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 3000 chars: never 414 / framework body; auth → 401 without token, malformedIdStatus with; no auth → malformedIdStatus
+framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 9000 chars: never 414 / framework body; auth → 401 without token, malformedIdStatus with; no auth → malformedIdStatus
+framework.test.ts > framework: routing, ids and enumeration (every spec) > id of 15000 chars: never 414 / framework body; auth → 401 without token, malformedIdStatus with; no auth → malformedIdStatus
+framework.test.ts > framework: routing, ids and enumeration (every spec) > id above Node's header limit (~16 KB): 431 is information only; never 414 or 5xx
+framework.test.ts > framework: routing, ids and enumeration (every spec) > enumeration: missing id → missingIdStatus, wrong-format id → malformedIdStatus (two separate CONTRACT values)
+framework.test.ts > framework: routing, ids and enumeration (every spec) > id route, other CONTRACT methods (idRouteMethods): missing and wrong-format id → CONTRACT statuses, never 5xx
+framework.test.ts > framework: input > NUL byte (\u0000) in a string field → 400, never 500
+framework.test.ts > framework: contention (cards C2 / C3) > n parallel writes on one contended resource → 0 × 5xx (conflicts are 409 or retried, never 500/503)
+framework.test.ts > framework: tokens (C1 token / roles) > token signed with a wrong secret → 401
+framework.test.ts > framework: tokens (C1 token / roles) > alg:none token → 401
+framework.test.ts > framework: non-JSON success routes > each nonJson route: right status, header present, body is not the JSON error shape
+framework.test.ts > framework: body limit and stalled bodies > oversize body with Content-Length (> 10240 B) → 413, readable
+framework.test.ts > framework: body limit and stalled bodies > oversize chunked body → 413, readable in ≥ 90% of 20 tries (never 2xx/5xx)
+framework.test.ts > framework: body limit and stalled bodies > stalled body (declares 50 MB, sends nothing): socket closes, /health stays responsive
+framework.test.ts > framework: body limit and stalled bodies > stalled body under the limit (declares 20 KB, sends 100 B): closed within requestTimeout
+framework.test.ts > framework: body limit and stalled bodies > /health is 200 after the bad requests above
+manual/db-stop.test.ts > framework: DB stopped (manual) > DB down → 503 service_unavailable (never 500, no hang); recovers when DB is back
+list-ok
+=== B6 simulated J1 fill (scratch copy, v1 values + new fields) ===
+filled PROFILE in place
+1
+j1-fill-list-ok
+=== B9 D-27 grep (classify every hit) ===
+.claude/agents/maker.md:28:- **Test command (exact form):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never a bare form — see VERIFY.md §6). Worked example, labelled **"v1 FitClass shape"** (not a template default): `npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts`.
+.claude/skills/flow/VERIFY.md:101:- **Exact test commands (D-27):** the maker suite runs from the repo root with an explicit file list (never a directory prefix, never bare): `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files). The kit suite runs from inside `breaker-tests/`: `npm --prefix breaker-tests test`. The manual db-stop test runs only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). FORBIDDEN — `npx vitest run tests/` (also picks up `breaker-tests/` — vitest filename filters are substrings); `npx vitest run` (runs everything, including `manual/`); bare `vitest` (same). Enforce with: `grep -rn "vitest run tests/" docs/ .claude/ harness-files/ --include="*.md"` — zero hits outside this forbidden list.
+harness-files/05-verify.md:126:- **Breaker re-runs use the exact command written in the job file.** A bare `vitest` run that also picks up `manual/` tests is forbidden; the command is a row in `checks.md`. **Exact commands (D-27):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never bare); kit suite: `npm --prefix breaker-tests test`; manual db-stop, only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). FORBIDDEN — `npx vitest run tests/` (also picks up `breaker-tests/` — vitest filename filters are substrings); `npx vitest run` (runs everything, including `manual/`); bare `vitest` (same). Enforce with: `grep -rn "vitest run tests/" docs/ .claude/ harness-files/ --include="*.md"` — zero bare invocations outside the forbidden lists in VERIFY.md §6 and here.
+harness-files/generated-templates.md:171:- **Test command (exact form):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never a bare form — see VERIFY.md §6). Worked example, labelled **"v1 FitClass shape"** (not a template default): `npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts`.
+harness-files/generated-templates.md:1606:- **Exact test commands (D-27):** the maker suite runs from the repo root with an explicit file list (never a directory prefix, never bare): `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files). The kit suite runs from inside `breaker-tests/`: `npm --prefix breaker-tests test`. The manual db-stop test runs only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). FORBIDDEN — `npx vitest run tests/` (also picks up `breaker-tests/` — vitest filename filters are substrings); `npx vitest run` (runs everything, including `manual/`); bare `vitest` (same). Enforce with: `grep -rn "vitest run tests/" docs/ .claude/ harness-files/ --include="*.md"` — zero hits outside this forbidden list.
+=== BATCH 2 (re-freeze 3: D-27 enforcement wording) ===
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2 · version 2.0.0 · SHA FROZEN (75 files written to harness-files/SHA256SUMS)
+harness.html + docs/HARNESS-OVERVIEW.md + docs/agents.html + docs/flow.html: written
+generated 75 files into /tmp/v2-b2-v · version 2.0.0 · SHA PASS
+--- diff vs repo root ---
+Files /tmp/v2-b2-v/.claude/skills/flow/VERIFY.md and ./.claude/skills/flow/VERIFY.md differ
+Files /tmp/v2-b2-v/BUILD-REPORT.md and ./BUILD-REPORT.md differ
+Files /tmp/v2-b2-v/MANIFEST.sha256 and ./MANIFEST.sha256 differ
+0
+--- §4 baseline (re-run after re-freeze) ---
+PASS test-breaker writes .claude/hooks/ (exit 2)
+PASS maker writes .claude/settings.json (exit 2)
+PASS latencyStats: p95 on 2xx only, errors counted apart
+PASS check-layout.py --selftest
+PASS make-harness-page.py --check (agents=10, commands=5, steps=11, tiers=3, cards=4, html 20084 bytes, md 13579 bytes, static, zero network)
+PASS make-beginning.py --check (agents=10, steps=11, stop='Event day (run to G3)', 10518 bytes, zero network)
+PASS make-ending.py --check (5493 bytes, zero network, verdict fixture 4/4, ET time)
+PASS export-chat-logs.py --selftest (export + redact + leftover detector + dialogue)
+env-ignored
+--- D-27 grep (final) ---
+5

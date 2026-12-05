@@ -42,6 +42,7 @@ The planner writes these 3 files at step 2; the judge approves them at G1.
 ```
 | Id | Case | Expected | Temporary break (guard proof) | Card |
 | X1 | 100 parallel bookings of the same slot | exactly 1 × 201, rest 409 | drop the constraint | C2, C3 |
+| X18 | Very long id (15,000 chars) on an id route | expected status: from CONTRACT (malformedIdStatus), never assume 404 | remove the id-format validation | — |
 ```
 
 **Mapping table (required, in `work/plan.md`):** every R and A in `work/requirements.md` points to at least one invariant (I…) or T1 item. The judge checks it at G1.

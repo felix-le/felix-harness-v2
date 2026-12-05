@@ -25,3 +25,4 @@ You build one job. Nothing else.
 - Do not commit. The orchestrator commits after the scope check.
 - Use the error body shape written in `docs/CONTRACT.md`, never the shape of an example.
 - Seed test data through the API. Direct SQL seeds must keep every invariant in `work/domain/invariants.md` (run-1: SQL seeds made the global check dirty).
+- **Test command (exact form):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never a bare form — see VERIFY.md §6). Worked example, labelled **"v1 FitClass shape"** (not a template default): `npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts`.

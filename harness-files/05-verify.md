@@ -80,8 +80,8 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 
 | Case | Expected |
 |---|---|
-| Id of 3000 / 9000 / **15000** chars on the id route | With auth: no token → 401, with token → 404. No auth (`none`): 404. Correct error shape. Above ≈ 16 KB Node answers 431: information only |
-| Wrong-format id (per the profile's id type) | 404 |
+| Id of 3000 / 9000 / **15000** chars on the id route | With auth: no token → 401, with token → malformedIdStatus (CONTRACT). No auth (`none`): malformedIdStatus. Correct error shape. Above ≈ 16 KB Node answers 431: information only |
+| Wrong-format id (per the profile's id type) | malformedIdStatus (CONTRACT) |
 | Unknown route | 404 (no global auth), also without a token |
 | Body over the limit, with `Content-Length` and chunked | 413, the client can read the response (no reset) |
 | Stalled body (declared, never sent) | socket closes after the stall timer; `/health` still OK |
@@ -90,7 +90,7 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 | NUL byte in every string field | 400 |
 | "500 hunt": deliberately violate each CHECK / FK / UNIQUE / EXCLUDE constraint | never 5xx; the code mapped in the plan (02-agents.md §3) |
 | Non-JSON success route (profile) | the right status + header (e.g. `302` + the right `Location`), body as the spec says (usually empty), **never** the JSON error shape |
-| Enumeration: missing ids / codes of several kinds | the same 404 and error shape; nothing tells "does not exist" from "not yours" |
+| Enumeration: missing ids / codes of several kinds | Missing id → missingIdStatus (default 404); wrong-format id → malformedIdStatus. Two separate CONTRACT values — never asserted equal. A missing id and a not-yours id share the missingIdStatus (nothing tells "does not exist" from "not yours") |
 
 **Only when a card is on (cards/INDEX.md):**
 
@@ -103,6 +103,12 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 | Generated unique codes in parallel | no duplicates; a user-chosen duplicate → 409 | C2 |
 | Counter: create → 0; N parallel uses → N; reading stats does not count | exact counts | C2 |
 | **N parallel, partly overlapping inserts on one resource** (e.g. 50 bookings shifted by a few minutes) | exactly the non-overlapping ones succeed, the rest 409, **0 × 5xx** | C2 + C3 |
+
+**Kit rules (no hard-coded spec values):**
+- No expected status is hard-coded in the kit; every expected status comes from PROFILE / CONTRACT (`malformedIdStatus`, `missingIdStatus`). A test that assumes 404 for a wrong-format id repeats D-21.
+- The kit never requires the profile to have an auth-required id route. Token cases without one are NOT RUN (collect-time, with the reason), never FAIL.
+- Job 1: fill PROFILE by editing the `= null` declaration in place — never append a second `export const PROFILE`. After filling, run the collection smoke check before any test: `grep -c '^export const PROFILE' breaker-tests/routes.ts` must print `1`, and the kit must collect (BUILD-HARNESS §3 check 13). A second declaration is a harness defect in the job file, fixed before any test runs.
+- Contention probes pre-create all credentials before the measured burst (small batches in `beforeAll`). Minting credentials inside the burst is a probe-design defect, not an app defect. Do not widen the pool or weaken argon2 to satisfy a probe (SPEC wins).
 
 **"NUL byte in a string" means every string field** of the spec: this is how the kit implements 09-security.md §3, not a new rule. It runs from the first job with input routes.
 
@@ -117,10 +123,10 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 - **Breakers on a clean clone always set `COMPOSE_PROJECT`** (e.g. `g3clean`) and an `API_URL` for that copy's port; otherwise they hit another app.
 - Maker tests run in the compose `test` service on the same `app` database (no separate test DB). Breakers hit the running app at `API_URL` (default `http://localhost:8080`).
 - Every test creates fresh users with random names; nothing is deleted. **Every test data value that must be unique (alias, code, name) carries a random suffix per test file**; shared fixed values collide between breaker files.
-- **Breaker re-runs use the exact command written in the job file.** A bare `vitest` run that also picks up `manual/` tests is forbidden; the command is a row in `checks.md`.
+- **Breaker re-runs use the exact command written in the job file.** A bare `vitest` run that also picks up `manual/` tests is forbidden; the command is a row in `checks.md`. **Exact commands (D-27):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never bare); kit suite: `npm --prefix breaker-tests test`; manual db-stop, only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). FORBIDDEN — `npx vitest run tests/` (also picks up `breaker-tests/` — vitest filename filters are substrings); `npx vitest run` (runs everything, including `manual/`); bare `vitest` (same). Enforce with: `grep -rn "vitest run tests/" docs/ .claude/ harness-files/ --include="*.md"` — every hit must be a forbidden-list line or an explicit-file-list canonical form; zero bare invocations.
 - **One transient network error** (e.g. `ECONNRESET`) that does not reproduce on one re-run is recorded as transient, not as a defect.
 - The full suite runs in under 2 minutes (estimate, never timed). Load tests are a separate group, run on T1 jobs and at G3.
-- **Full-suite re-run budget (2026-12-03 practice run: the ~460-test suite ran ≥12 times):** the full breaker suite runs **max 2 times per step-7 invocation** (2nd only if the 1st fails). The **G2 deep re-break** (full breaker suite after the twist delta jobs, before step 7) runs only when the twist touched a T1 invariant; otherwise re-break covers the affected tests only. **G3 reuses the last green full run** only when `git diff --name-only <green-sha>` (committed **and** working tree) plus `git status --porcelain` list nothing outside `docs/ work/ chat-logs/ README.md beginning.html ending.html harness.html .gitignore MANIFEST.sha256 BUILD-REPORT.md`; `<green-sha>` = the `@<short-sha>` at the end of the most recent green full-suite row's Check cell in `checks.md`; the command and its output are a `checks.md` row. Anything else changed → re-run. **Flake rule:** a failure that passes in isolation is recorded once (checks.md row) and does not trigger a full re-run.
+- **Full-suite re-run budget (2026-12-03 practice run: the ~460-test suite ran ≥12 times):** the full breaker suite runs **max 2 times per step-7 invocation** (2nd only if the 1st fails). The **G2 deep re-break** (full breaker suite after the twist delta jobs, before step 7) runs only when the twist touched a T1 invariant; otherwise re-break covers the affected tests only. **G3 reuses the last green full run** only when `git diff --name-only <green-sha>` (committed **and** working tree) plus `git status --porcelain` list nothing outside `docs/ work/ chat-logs/ README.md beginning.html ending.html harness.html .gitignore MANIFEST.sha256 BUILD-REPORT.md`; `<green-sha>` = the `@<short-sha>` at the end of the most recent green full-suite row's Check cell in `checks.md`; the command and its output are a `checks.md` row. Anything else changed → re-run. **Flake rule:** a failure that passes in isolation is recorded once (checks.md row) and does not trigger a full re-run. Worked example (NUL, D-26): a test that passes in isolation in < 1 s and times out only after a saturating test is a scheduling flake, not an app defect — raise its timeout and/or move it earlier; record once, no full re-run.
 - **Any runtime change after step 7** (any path outside the G3-reuse allowlist above) **→ re-run** a short load and the invariant queries before G3.
 - Clean-clone check at step 4, after the twist and at G3.
 - **At G3 the clean machine matches the judging conditions:** a real `git clone` (not `git archive`) → `docker compose up` on **port 8080** with **no `.env` and no `JWT_SECRET`** → `/health` 200 → maker tests pass. Missing → the judge rejects.

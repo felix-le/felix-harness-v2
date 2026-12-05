@@ -235,6 +235,7 @@ export function mapError(err: any): { status: number; code: string; message: str
 - **`.dockerignore`:** excludes `node_modules`, `.git` (Q152).
 - **`.gitignore`:** `node_modules`, `.env`, `dist`. **Never** ignore `work/` or `work/logs/` (Q151). **Shipped in the harness** (F1): `/start` commits the harness right after `git init`, before job 1, so a `.gitignore` made in job 1 would be too late.
 - **LICENSE:** MIT (Q158).
+- **Root `vitest.config.ts` (J1 may create it):** `include: ['tests/**/*.test.ts']` — the maker suite collects only `tests/`, never `breaker-tests/` (B9). Never a bare `exclude:` — it drops Vitest's default excludes (node_modules, dist, …); if an exclude is ever needed, it must extend the defaults explicitly.
 
 ## 6. Repo layout on the day
 

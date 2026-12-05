@@ -2,7 +2,7 @@
 // (j1-scaffold, j1b-drain, j3-accounts S14/S14b/S15, token cases). Black box: API_URL only.
 // Spec-dependent tests read the API profile in breaker-tests/routes.ts and FAIL loudly while it is unfilled.
 // Nothing here is skipped. The DB-stop case lives in manual/db-stop.test.ts (opt-in, needs docker).
-import { describe, it, expect, afterAll } from "vitest";
+import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import net from "node:net";
 import { createHmac } from "node:crypto";
 import { API_URL, api, expectError, expectNoLeak, errorCode } from "./helpers.ts";
@@ -65,14 +65,15 @@ describe("framework: routing, ids and enumeration (every spec)", () => {
   });
 
   for (const n of [3000, 9000, 15000]) {
-    it(`id of ${n} chars: never 414 / framework body; auth → 401 without token, 404 with; no auth → 404`, async () => {
+    it(`id of ${n} chars: never 414 / framework body; auth → 401 without token, malformedIdStatus with; no auth → malformedIdStatus`, async () => {
       const P = requireProfile();
       const path = withId(P.idRoute, "a".repeat(n));
+      // A long id is a wrong-format id: its status comes from CONTRACT (malformedIdStatus), never a hard-coded 404 (D-21).
       if (P.auth !== "none") {
         expectError(await api("GET", path), 401);
-        expectError(await api("GET", path, undefined, await authOpts(P)), 404);
+        expectError(await api("GET", path, undefined, await authOpts(P)), P.malformedIdStatus);
       } else {
-        expectError(await api("GET", path), 404);
+        expectError(await api("GET", path), P.malformedIdStatus);
       }
     });
   }
@@ -81,71 +82,45 @@ describe("framework: routing, ids and enumeration (every spec)", () => {
     const P = requireProfile();
     const r = await api("GET", withId(P.idRoute, "a".repeat(20000)));
     if (r.status === 431) console.info("[info] id of 20000 chars → 431 from Node (above the header limit, not a failure)");
-    expect(P.auth !== "none" ? [401, 404, 431] : [404, 431]).toContain(r.status);
+    // 431 is Node's header limit, not app behaviour — it stays in the accepted set untouched.
+    // The other leg is a wrong-format id: its status comes from CONTRACT (malformedIdStatus).
+    expect(P.auth !== "none" ? [401, P.malformedIdStatus, 431] : [P.malformedIdStatus, 431]).toContain(r.status);
   });
 
-  it("enumeration: missing id and wrong-format id → the same 404 and the same error code", async () => {
+  it("enumeration: missing id → missingIdStatus, wrong-format id → malformedIdStatus (two separate CONTRACT values)", async () => {
     const P = requireProfile();
     const o = await authOpts(P);
     const a = await api("GET", withId(P.idRoute, P.missingId), undefined, o);
     const b = await api("GET", withId(P.idRoute, P.badId), undefined, o);
-    expectError(a, 404);
-    expectError(b, 404);
-    expect(errorCode(a)).toBe(errorCode(b));
+    // The two cases are NOT asserted equal: a missing id and a wrong-format id are
+    // different CONTRACT statuses (missingIdStatus, default 404; malformedIdStatus).
+    expectError(a, P.missingIdStatus ?? 404);
+    expectError(b, P.malformedIdStatus);
   });
 
-  it("id route, other CONTRACT methods (idRouteMethods): missing and wrong-format id → 404, never 5xx", async () => {
+  it("id route, other CONTRACT methods (idRouteMethods): missing and wrong-format id → CONTRACT statuses, never 5xx", async () => {
     const P = requireProfile();
     const o = await authOpts(P);
     for (const m of P.idRouteMethods ?? []) {
       for (const id of [P.missingId, P.badId]) {
         const r = await api(m, withId(P.idRoute, id), m === "DELETE" ? undefined : {}, o);
         expect(r.status, `${m} ${id}`).toBeLessThan(500);
-        expect([400, 404, 422]).toContain(r.status);
+        // Accepted set comes from CONTRACT: wrong-format id → malformedIdStatus,
+        // missing id → missingIdStatus (default 404); 422 covers validation variants.
+        expect([P.malformedIdStatus, P.missingIdStatus ?? 404, 422]).toContain(r.status);
       }
     }
   });
 });
 
-describe("framework: contention (cards C2 / C3)", () => {
-  it("n parallel writes on one contended resource → 0 × 5xx (conflicts are 409 or retried, never 500/503)", async () => {
-    const P = requireProfile();
-    const c = P.contended;
-    if (c === undefined) throw new Error('routes.ts: set PROFILE.contended (a run(i) probe), or { none: "<reason>" } if the CONTRACT has no contended write');
-    if ("none" in c) { console.info(`[NOT RUN] contention probe: ${c.none}`); return; }
-    const n = c.n ?? 50;
-    const rs = await Promise.all(Array.from({ length: n }, (_, i) => c.run(i)));
-    const bad = rs.filter((r) => r.status >= 500).map((r) => r.status);
-    expect(bad, `5xx answers: ${bad.join(",")}`).toEqual([]);
-  }, 60_000);
-});
-
-// JWT token cases exist only for bearer auth (card C1 token / roles). PROFILE is a static import, so this is decided
-// at collect time from a constant (not a beforeAll value). While PROFILE is null they are registered and FAIL.
-// Header mode (API key): no JWT cases; missing credential → 401 is covered by the long-id cases above.
-const AUTH_MODE = (PROFILE as ApiProfile | null)?.auth;
-if (AUTH_MODE !== "none" && AUTH_MODE !== "header") {
-  describe("framework: tokens (C1 token / roles)", () => {
-    it("token signed with a wrong secret → 401", async () => {
-      const P = requireProfile();
-      for (const s of ["wrong-secret", "dev-only-change-in-production", "secret"]) {
-        expectError(await api("GET", withId(P.idRoute, P.missingId), undefined, { token: signed(s) }), 401);
-      }
-    });
-    it("alg:none token → 401", async () => {
-      const P = requireProfile();
-      for (const alg of ["none", "NONE"]) {
-        const t = `${b64({ alg, typ: "JWT" })}.${b64(payload())}.`;
-        expectError(await api("GET", withId(P.idRoute, P.missingId), undefined, { token: t }), 401);
-      }
-    });
-  });
-} else {
-  console.info(`[info] PROFILE.auth = ${AUTH_MODE}: JWT token cases are not part of this API (card C1)`);
-}
-
 describe("framework: input", () => {
-  it("NUL byte (\\u0000) in a string field → 400, never 500", async () => {
+  // D-26: explicit 30 s timeout — the NUL test timed out at 10,006 / 10,081 ms under
+  // the root config's 10 s timeout after the parallel-writes burst saturated the CPU.
+  // It runs BEFORE the parallel-writes test below, so its token setup never runs on a
+  // just-saturated CPU. Note: after B7 the NUL test still mints its own token via
+  // authOpts(P) → getToken() (≈ 400 ms, two argon2 hashes) — fine in isolation,
+  // and the reorder + 30 s timeout cover it.
+  it("NUL byte (\\u0000) in a string field → 400, never 500", { timeout: 30000 }, async () => {
     const P = requireProfile();
     const p = P.nulProbe;
     const r = await api(p.method, p.path, p.body, p.auth ? await authOpts(P) : {});
@@ -153,6 +128,78 @@ describe("framework: input", () => {
     expectNoLeak(r);
   });
 });
+
+describe("framework: contention (cards C2 / C3)", () => {
+  // D-25: tokens are created ONCE here, in small batches (5 concurrent), never
+  // inside the probe. 50 parallel argon2 registers (~200 ms each on a small
+  // machine) exceed the pool-wait budget and 503 during setup; sequential
+  // creation of 50 tokens at ~400 ms each is ≈ 20 s against hookTimeout 30 s —
+  // neither fully parallel nor sequential is acceptable. If token creation
+  // itself 503s here, the test fails with "setup could not mint tokens" — a
+  // setup failure, never reported as a contention failure.
+  let tokens: string[] = [];
+  beforeAll(async () => {
+    const P = requireProfile();
+    const c = P.contended;
+    if (c === undefined || "none" in c) return;
+    const n = c.n ?? 50;
+    const BATCH = 5;
+    try {
+      for (let s = 0; s < n; s += BATCH) {
+        const m = Math.min(BATCH, n - s);
+        const batch = await Promise.all(
+          Array.from({ length: m }, () => (P.auth === "none" ? Promise.resolve("") : P.getToken!())),
+        );
+        tokens.push(...batch);
+      }
+    } catch (e) {
+      throw new Error(`setup could not mint tokens: ${(e as Error).message}`);
+    }
+  }, 60_000);
+  it("n parallel writes on one contended resource → 0 × 5xx (conflicts are 409 or retried, never 500/503)", async () => {
+    const P = requireProfile();
+    const c = P.contended;
+    if (c === undefined) throw new Error('routes.ts: set PROFILE.contended (a run(i, token) probe), or { none: "<reason>" } if the CONTRACT has no contended write');
+    if ("none" in c) { console.info(`[NOT RUN] contention probe: ${c.none}`); return; }
+    const n = c.n ?? 50;
+    const rs = await Promise.all(Array.from({ length: n }, (_, i) => c.run(i, tokens[i])));
+    const bad = rs.filter((r) => r.status >= 500).map((r) => r.status);
+    expect(bad, `5xx answers: ${bad.join(",")}`).toEqual([]);
+  }, 60_000);
+});
+
+// JWT token cases exist only for bearer auth (card C1 token / roles) AND only when an
+// auth-required id route exists. PROFILE is a static import, so this is decided at
+// collect time from constants (not a beforeAll value). While PROFILE is null the block
+// is still registered and FAILS (requireProfile throws). When PROFILE is filled but no
+// id route requires auth, the cases are NOT RUN at collect time — no describe block is
+// registered — with the reason below, never FAIL. Never fall back to P.idRoute: it may
+// be public, and the token cases must not run against a public route (D-21).
+// Header mode (API key): no JWT cases; missing credential → 401 is covered by the long-id cases above.
+const AUTH_MODE = (PROFILE as ApiProfile | null)?.auth;
+const AUTH_ID_ROUTE = (PROFILE as ApiProfile | null)?.authIdRoute;
+const TOKEN_CASES = PROFILE === null || (AUTH_MODE !== "none" && AUTH_MODE !== "header" && AUTH_ID_ROUTE !== undefined);
+if (TOKEN_CASES) {
+  describe("framework: tokens (C1 token / roles)", () => {
+    it("token signed with a wrong secret → 401", async () => {
+      const P = requireProfile();
+      for (const s of ["wrong-secret", "dev-only-change-in-production", "secret"]) {
+        expectError(await api("GET", withId(P.authIdRoute!, P.missingId), undefined, { token: signed(s) }), 401);
+      }
+    });
+    it("alg:none token → 401", async () => {
+      const P = requireProfile();
+      for (const alg of ["none", "NONE"]) {
+        const t = `${b64({ alg, typ: "JWT" })}.${b64(payload())}.`;
+        expectError(await api("GET", withId(P.authIdRoute!, P.missingId), undefined, { token: t }), 401);
+      }
+    });
+  });
+} else if (AUTH_MODE !== "none" && AUTH_MODE !== "header") {
+  console.info("[NOT RUN] no auth-required id route in CONTRACT");
+} else {
+  console.info(`[info] PROFILE.auth = ${AUTH_MODE}: JWT token cases are not part of this API (card C1)`);
+}
 
 describe("framework: non-JSON success routes", () => {
   it("each nonJson route: right status, header present, body is not the JSON error shape", async () => {

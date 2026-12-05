@@ -168,6 +168,7 @@ You build one job. Nothing else.
 - Do not commit. The orchestrator commits after the scope check.
 - Use the error body shape written in `docs/CONTRACT.md`, never the shape of an example.
 - Seed test data through the API. Direct SQL seeds must keep every invariant in `work/domain/invariants.md` (run-1: SQL seeds made the global check dirty).
+- **Test command (exact form):** maker suite from the repo root with an explicit file list: `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files; never a directory prefix, never a bare form — see VERIFY.md §6). Worked example, labelled **"v1 FitClass shape"** (not a template default): `npx vitest run tests/auth.test.ts tests/book.test.ts tests/bookings.test.ts tests/classes.test.ts tests/edge.test.ts tests/smoke.test.ts tests/waitlist.test.ts`.
 ```
 
 ## `.claude/agents/planner.md`
@@ -397,6 +398,7 @@ You break things. You did not build them, and you do not read why they were buil
 - No `skipIf` on values set in `beforeAll`. Record pass / fail / skipped counts; skipped = `NOT RUN`.
 - Every `work/checks.md` row has all 7 columns; skipped counts copied from the real Vitest output.
 - Your reply to the orchestrator is at most 10 lines: verdict, counts, failures by id, path of the break file.
+- **Test command (exact form):** kit suite from inside `breaker-tests/`: `npm --prefix breaker-tests test`. Manual db-stop test, only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). Never a bare `vitest` run — see VERIFY.md §6.
 ```
 
 ## `.claude/agents/twist-handler.md`
@@ -706,6 +708,7 @@ Claude Code shows several views: the main session and each subagent. **Type only
 |---|---|
 | Body invalid or missing field | 400 |
 | Resource does not exist | 404 |
+| Malformed id vs missing id | The CONTRACT must state **both** statuses separately (malformed-id status and missing-id status); missing → G1 blocks the gate (reject). If the spec is silent: malformed id = 400 (a validation error), missing id = 404. |
 | Unique conflict | 409 |
 | Business rule broken | 422 (or 409 for contention / state conflicts, cards C2, C3) |
 | Wrong Content-Type | 415 |
@@ -1554,8 +1557,8 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 
 | Case | Expected |
 |---|---|
-| Id of 3000 / 9000 / 15000 chars on the id route | Auth: no token → 401, with token → 404. No auth: 404. Correct error shape. Above ≈ 16 KB Node answers 431: info only |
-| Missing id and wrong-format id (enumeration) | Same 404, same error code |
+| Id of 3000 / 9000 / 15000 chars on the id route | Auth: no token → 401, with token → malformedIdStatus (CONTRACT). No auth: malformedIdStatus. Correct error shape. Above ≈ 16 KB Node answers 431: info only |
+| Missing id and wrong-format id (enumeration) | Missing id → missingIdStatus (default 404); wrong-format id → malformedIdStatus. Two separate CONTRACT values — never asserted equal |
 | Unknown route (with and without prefix), no token | 404 (no global auth) |
 | Body over the limit, with `Content-Length` and chunked | 413, client can read the response (no reset) |
 | Stalled body (declared, never sent) | Socket closes after the stall timer; `/health` still OK |
@@ -1563,7 +1566,7 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 | DB container stopped (`manual/db-stop.test.ts`) | 503; recovers when the DB is back |
 | NUL byte in **every** string field | 400 (kit implementation of `SECURITY.md` §3; runs from the first job with input routes) |
 | "500 hunt": deliberately violate each CHECK / FK / UNIQUE / EXCLUDE constraint | Never 5xx; the code mapped in the plan |
-| Id route with every CONTRACT method (`idRouteMethods` in the profile, e.g. DELETE / PATCH): missing and wrong-format id | 404 (or 400/422 as CONTRACT says), never 5xx. No other method → only GET runs |
+| Id route with every CONTRACT method (`idRouteMethods` in the profile, e.g. DELETE / PATCH): missing and wrong-format id | Wrong-format id → malformedIdStatus, missing id → missingIdStatus (default 404), 422 for validation variants; never 5xx. No other method → only GET runs |
 | Contention probe (`contended` in the profile): N parallel writes on one contended resource | **0 × 5xx**; conflicts are 409 or retried. No contended write in the CONTRACT → `{ none: "<reason>" }`, printed as NOT RUN with the reason |
 | Non-JSON success route (profile) | Right status + header (e.g. `302` + `Location`), body as the spec says, never the JSON error shape |
 
@@ -1578,6 +1581,12 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 | **N parallel, partly overlapping inserts on one resource** (e.g. 50 bookings shifted by a few minutes) | exactly the non-overlapping ones succeed, the rest 409, **0 × 5xx** (run-4a: 503s from `40P01` / `57014` / `55P03`) | C2 / C3 |
 | Generated unique codes in parallel | no duplicates; a user-chosen duplicate → 409 | C2 |
 | Counter: create → 0; N parallel uses → N; reading stats does not count | exact counts | C2 |
+
+**Kit rules (no hard-coded spec values):**
+- No expected status is hard-coded in the kit; every expected status comes from PROFILE / CONTRACT (`malformedIdStatus`, `missingIdStatus`). A test that assumes 404 for a wrong-format id repeats D-21.
+- The kit never requires the profile to have an auth-required id route. Token cases without one are NOT RUN (collect-time, with the reason), never FAIL.
+- Job 1: fill PROFILE by editing the `= null` declaration in place — never append a second `export const PROFILE`. After filling, run the collection smoke check before any test: `grep -c '^export const PROFILE' breaker-tests/routes.ts` must print `1`, and the kit must collect (BUILD-HARNESS §3 check 13). A second declaration is a harness defect in the job file, fixed before any test runs.
+- Contention probes pre-create all credentials before the measured burst (small batches in `beforeAll`). Minting credentials inside the burst is a probe-design defect, not an app defect. Do not widen the pool or weaken argon2 to satisfy a probe (SPEC wins).
 
 **Kit stability (run-3 lost time on test bugs):** (C1 token) the breaker stack always runs with a known `JWT_SECRET` passed at `up`, so token tests run; missing → the test fails loudly, never skips. A test that needs `.git` skips **with a written reason** inside a `git archive` copy. The `raw()` socket helper settles once a full response arrived.
 
@@ -1594,6 +1603,8 @@ The day's cases: `work/domain/attack-cases.md` (from the cards).
 - **Full-suite re-run budget:** the full breaker suite runs **max 2 times per step-7 invocation** (2nd only if the 1st fails). The **G2 deep re-break** (full suite after the twist delta jobs, before step 7) runs only when the twist touched a T1 invariant; otherwise re-break the affected tests only. **G3 reuses the last green full run** only when `git diff --name-only <green-sha>` (committed **and** working tree) plus `git status --porcelain` list nothing outside `docs/ work/ chat-logs/ README.md beginning.html ending.html harness.html .gitignore MANIFEST.sha256 BUILD-REPORT.md`; `<green-sha>` = the `@<short-sha>` at the end of the most recent green full-suite row's Check cell in `checks.md`; the command and its output are a `checks.md` row. Anything else changed → re-run. **Flake rule:** a failure that passes in isolation is recorded once and does not trigger a full re-run. (2026-12-03 practice run: the ~460-test suite ran ≥12 times.)
 - Known gap: T2/T3 jobs skip load tests, so such a job that breaks an invariant would only show at G3. After every job, run the invariant check queries in `work/domain/invariants.md` (seconds).
 - The oversize → 413 test flaked (run-1 under parallel load; run-2 chunked 2–10%) because the server answered before reading the body and the client was reset; fixed with a bounded drain (`SCAFFOLD.md`). Keep load tests in their own run.
+- **Exact test commands (D-27):** the maker suite runs from the repo root with an explicit file list (never a directory prefix, never bare): `npx vitest run tests/<file1>.test.ts tests/<file2>.test.ts …` (the job file names its files). The kit suite runs from inside `breaker-tests/`: `npm --prefix breaker-tests test`. The manual db-stop test runs only when Docker runs: `npm --prefix breaker-tests run test:dbstop` (never part of a suite run). FORBIDDEN — `npx vitest run tests/` (also picks up `breaker-tests/` — vitest filename filters are substrings); `npx vitest run` (runs everything, including `manual/`); bare `vitest` (same). Enforce with: `grep -rn "vitest run tests/" docs/ .claude/ harness-files/ --include="*.md"` — every hit must be a forbidden-list line or an explicit-file-list canonical form; zero bare invocations.
+- **Flake example (NUL, D-26):** a test that passes in isolation in < 1 s and times out only after a saturating test is a scheduling flake, not an app defect: raise its timeout and/or move it earlier; record once, no full re-run.
 
 ## 7. `work/checks.md` row
 One row per check, **all 7 columns in this order**:
@@ -1732,6 +1743,7 @@ The planner writes these 3 files at step 2; the judge approves them at G1.
 ```
 | Id | Case | Expected | Temporary break (guard proof) | Card |
 | X1 | 100 parallel bookings of the same slot | exactly 1 × 201, rest 409 | drop the constraint | C2, C3 |
+| X18 | Very long id (15,000 chars) on an id route | expected status: from CONTRACT (malformedIdStatus), never assume 404 | remove the id-format validation | — |
 ```
 
 **Mapping table (required, in `work/plan.md`):** every R and A in `work/requirements.md` points to at least one invariant (I…) or T1 item. The judge checks it at G1.
@@ -2093,8 +2105,8 @@ Note on terms: CAP applies to replicated systems during a network partition. Wit
 
 Approved at G1 (and G2 for twist changes). Source of truth for maker and breaker tests.
 
-Error body for every error: `{ "error": { "code": "<code>", "message": "<text>" } }`.
-Check order: 401 → 400 → 404 → 422.
+Error body for every error: `{ "error": "<CODE>", "message": "<text>" }` (flat — the spec's shape wins; if the spec states a nested shape, use that shape and record it here).
+Check order: 401 → 400 → 404 → 409 / 422.
 
 ## Endpoints
 | Method | Path | Auth | Request | Success | Errors (status → code) |
@@ -2434,6 +2446,8 @@ Every row has all 7 columns **in this order** (Exit numeric, Tier ∈ {`ran`, `r
 - **Contract slice:** (copy the endpoint lines from docs/CONTRACT.md)
 - **Files allowed:** (exact paths; the maker edits or creates nothing else. Checked with `git status --porcelain` before commit; whitelist `work/`, `work/logs/`, `docs/TRACEABILITY.md`, `docs/METRICS.md`, `docs/TIMELINE.md`)
 - **Tests that must pass:** (test names or files)
+- **Test command (exact):** (the explicit command for this job — maker suite with the explicit file list, or the kit command; never a directory prefix, never a bare form. See VERIFY.md §6.)
+- **J1 (scaffold) only:** PROFILE filled in place (`grep -c '^export const PROFILE' breaker-tests/routes.ts` → 1); kit collects (BUILD-HARNESS §3 check 13).
 - **Affected existing tests:** (found by `grep` on the files this job touches; they must stay green: maker gate)
 - **Breakers:** T1 two separate · T2 one combined run (two files) · T3 re-run existing tests
 - **Fix of:** (link to work/breaks/break-*.md, only for a fix job)

@@ -4,6 +4,8 @@
 // The maker cannot write here: the guard hook lets only breakers write breaker-tests/.
 // While PROFILE is null, or a field is missing, every profile-dependent test FAILS with a
 // clear message. Nothing is guessed and nothing is skipped (VERIFY.md §1, §5b).
+// Fill PROFILE by editing the `= null` declaration in place. NEVER append a second
+// `export const PROFILE`. The file must contain exactly one.
 //
 // Do not copy another spec's values. The two blocks at the end are EXAMPLES only.
 
@@ -18,13 +20,19 @@ export type ApiProfile = {
   missingId: string;
   /** An id with the WRONG format for idType, URL-safe (it is put in the path as is): e.g. "abc" for integer, "not-a-uuid" for uuid, "a.b" for a code. */
   badId: string;
+  /** Status the CONTRACT assigns to a wrong-format id (e.g. 400 when the spec mandates 400 for malformed uuids). Filled by the job-1 test-breaker from docs/CONTRACT.md. Never default to 404. */
+  malformedIdStatus: number;
+  /** Status the CONTRACT assigns to a right-format id that does not exist. Optional; defaults to 404. */
+  missingIdStatus?: number;
   /** Card C1 mode: "none" (no auth anywhere), "bearer" (token / roles, `Authorization: Bearer`) or "header"
    *  (a credential in a custom header such as X-Api-Key; the CONTRACT names it, cards/C1 §2). */
   auth: "none" | "bearer" | "header";
   /** Required when auth = "header": the header name from the CONTRACT (e.g. "X-Api-Key"). */
   headerName?: string;
-  /** A GET route template with ":id" (auth applies if auth is not "none"). Long-id, enumeration and DB-stop probes use it. */
+  /** A GET route template with ":id". Long-id, enumeration and DB-stop probes use it. May be public. Never change `idRoute` to force auth coverage — use `authIdRoute`, or record NOT RUN. */
   idRoute: string;
+  /** An id route that requires auth (for the token cases). Omit when no id route requires auth; the token cases are then NOT RUN with that reason, never FAIL. */
+  authIdRoute?: string;
   /** A POST route that accepts a JSON body. Oversize / stalled body probes are sent here. */
   postRoute: string;
   /** A request whose body carries a string with a NUL byte (\u0000); the app must answer 400. */
@@ -35,10 +43,12 @@ export type ApiProfile = {
   errorCode?: (body: any) => string | undefined;
   /** Other methods the CONTRACT allows on idRoute's path (e.g. ["DELETE", "PATCH"]). Each gets the bad-id and missing-id probes. [] = GET only. */
   idRouteMethods?: string[];
-  /** Card C2/C3 contention probe: run(i) sends the i-th of n parallel writes on ONE contended resource
+  /** Card C2/C3 contention probe: run(i, token) sends the i-th of n parallel writes on ONE contended resource
    *  (partly overlapping where the spec has ranges). The kit asserts 0 × 5xx (only 2xx / 4xx).
+   *  Tokens are created ONCE in beforeAll (in small batches — see framework.test.ts, D-25), never inside run().
+   *  `token` is the credential from getToken() (or "" when auth is "none"); run() sends it as the CONTRACT requires.
    *  No contended write in the CONTRACT → { none: "<reason>" }: the test prints NOT RUN with that reason. */
-  contended?: { n?: number; run: (i: number) => Promise<Res> } | { none: string };
+  contended?: { n?: number; run: (i: number, token: string) => Promise<Res> } | { none: string };
   /** Routes that do NOT answer JSON on success (e.g. a 302 redirect). Each run() creates what it needs. */
   nonJson?: { name: string; run: () => Promise<Res>; status: number; header?: string }[];
 };
@@ -54,10 +64,11 @@ export function requireProfile(): ApiProfile {
         "The test-breaker of job 1 must fill it from docs/CONTRACT.md before these tests can pass.",
     );
   }
-  const missing = (["prefix", "idType", "missingId", "badId", "auth", "idRoute", "postRoute", "nulProbe"] as const)
+  const missing = (["prefix", "idType", "missingId", "badId", "malformedIdStatus", "auth", "idRoute", "postRoute", "nulProbe"] as const)
     .filter((k) => (p as any)[k] === undefined);
   if (missing.length) throw new Error(`routes.ts: PROFILE is missing ${missing.join(", ")}`);
   if (!p.idRoute.includes(":id")) throw new Error(`routes.ts: idRoute must contain ":id", got "${p.idRoute}"`);
+  if (p.authIdRoute && !p.authIdRoute.includes(":id")) throw new Error(`routes.ts: authIdRoute must contain ":id", got "${p.authIdRoute}"`);
   if (p.auth !== "none" && !p.getToken) throw new Error(`routes.ts: auth is "${p.auth}" but getToken is missing`);
   if (p.auth === "header" && !p.headerName) throw new Error("routes.ts: auth is \"header\" but headerName is missing");
   if (p.errorCode) setErrorShape(p.errorCode);

@@ -2,11 +2,11 @@
 
 ## Step 0 — Create v3 repo + copy seed (before 10:00, on Mac)
 ```bash
-gh repo create felix-harness-v3 --public --clone
-cd felix-harness-v3
-echo "# felix-harness-v3" > README.md
-git add README.md
-cat > .gitignore <<'EOF'
+gh repo create felix-harness-v3 --public --clone  # Create the v3 repo on GitHub (public) and clone it locally.
+cd felix-harness-v3  # Enter the new repo.
+echo "# felix-harness-v3" > README.md  # Seed README so the first commit is not empty.
+git add README.md  # Stage the README.
+cat > .gitignore <<'EOF'  # Write the consolidated .gitignore (14 lines; never add run*/ or /.env.example).
 .DS_Store
 node_modules/
 .env
@@ -26,51 +26,51 @@ EOF
 
 ```bash
 # Copy harness files 
-git commit -m "init"
-git push -u origin main
+git commit -m "init"  # First commit (README + .gitignore + the harness files you copied).
+git push -u origin main  # Push the seed to GitHub and set upstream.
 ```
 
 ## Step 1 — Check Docker (Docker Desktop running)
 ```bash
-docker run --rm node:22-alpine node -e "console.log('ok')"
-docker pull postgres:16-alpine >/dev/null && echo pg-ok
-mkdir -p /tmp/compose-smoke && cat > /tmp/compose-smoke/compose.yml <<'EOF'
+docker run --rm node:22-alpine node -e "console.log('ok')"  # Docker works and can run images (expect: ok).
+docker pull postgres:16-alpine >/dev/null && echo pg-ok  # Postgres image is available (expect: pg-ok).
+mkdir -p /tmp/compose-smoke && cat > /tmp/compose-smoke/compose.yml <<'EOF'  # Write a tiny compose file to smoke-test compose + the Postgres healthcheck.
 services:
   db: { image: postgres:16-alpine, environment: { POSTGRES_PASSWORD: pw }, healthcheck: { test: ["CMD","pg_isready","-U","postgres"], interval: 2s, retries: 20 } }
   t:  { image: postgres:16-alpine, depends_on: { db: { condition: service_healthy } }, environment: { PGPASSWORD: pw }, command: ["psql","-h","db","-U","postgres","-c","select 1"] }
 EOF
-docker compose -f /tmp/compose-smoke/compose.yml up --abort-on-container-exit --exit-code-from t
-docker compose -f /tmp/compose-smoke/compose.yml down -v
+docker compose -f /tmp/compose-smoke/compose.yml up --abort-on-container-exit --exit-code-from t  # Run the smoke test: db must become healthy, test container runs select 1 (expect: "1 row", exit 0).
+docker compose -f /tmp/compose-smoke/compose.yml down -v  # Tear the smoke test down and remove its volumes.
 ```
 
 ## Step 2 — Generate harness (from v3 root)
 ```bash
-cd <path>/felix-harness-v3
-python3 harness-files/generate.py --out run
-cat run/BUILD-REPORT.md
+cd <path>/felix-harness-v3  # Go to the v3 repo (replace <path> with your directory).
+python3 harness-files/generate.py --out run  # Generate the harness into run/ (expect: 77 files, SHA PASS).
+cat run/BUILD-REPORT.md  # Read the build report to confirm the generate succeeded.
 ```
 
 ## Step 3 — Baseline checks (inside `run/`)
 ```bash
-cd run
-bash .claude/hooks/selftest.sh
-node breaker-tests/helpers.selftest.ts
-python3 tools/check-layout.py --selftest
-python3 tools/make-harness-page.py --check
-python3 tools/make-beginning.py --check
-python3 tools/make-ending.py --check
-python3 tools/export-chat-logs.py --selftest
-sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
+cd run  # Enter the generated harness.
+bash .claude/hooks/selftest.sh  # Hooks self-test (expect: 11/11 pass).
+node breaker-tests/helpers.selftest.ts  # Breaker-test helpers self-test (expect: 13/13 pass).
+python3 tools/check-layout.py --selftest  # Layout checker self-test.
+python3 tools/make-harness-page.py --check  # Harness page generator check.
+python3 tools/make-beginning.py --check  # Beginning-page generator check.
+python3 tools/make-ending.py --check  # Ending-page generator check.
+python3 tools/export-chat-logs.py --selftest  # Chat-log exporter self-test.
+sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'  # Verify every generated file against its hash (expect: 0 = no mismatches).
 ```
 
 ## Step 4 — Preflight (in Claude Code, cwd=`run/`)
 ```
-/preflight
+/preflight  # Readiness check (repo, Docker, keys, git state). Must read READY before /start.
 ```
 
 ## Step 5 — Start (in Claude Code, cwd=`run/`)
 ```
-/start
+/start  # Start the run (harness commit, then the flow). Needs /preflight READY first.
 ```
 
 ## Step 6 — During the day (in Claude Code)
@@ -84,15 +84,15 @@ sha256sum -c MANIFEST.sha256 | grep -vc ': OK$'
 
 ## Step 7 — Verify app before submit (inside `run/`)
 ```bash
-docker compose up -d
-curl -s http://localhost:8080/health
-docker compose down
+docker compose up -d  # Start the app (database + app) in the background.
+curl -s http://localhost:8080/health  # Check the app answers on /health.
+docker compose down  # Stop the app.
 ```
 
 ## Step 8 — Submit (19:00, inside `run/`)
 ```bash
 # Skip this step if you already used /stop-to-submit (it already pushed and tagged).
-git push
-git tag submission
-git push origin submission
+git push  # Push the final code.
+git tag submission  # Tag the submitted commit.
+git push origin submission  # Push the tag so the judges see the submission.
 ```

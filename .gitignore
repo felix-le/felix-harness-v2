@@ -1,1 +1,8 @@
 .DS_Store
+node_modules
+.env
+dist
+.claude/settings.local.json
+brain/
+.claude/worktrees/
+*.key

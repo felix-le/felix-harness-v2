@@ -10,7 +10,16 @@ git commit -m "init"
 git push -u origin main
 git clone https://github.com/felix-le/felix-harness-v2 /tmp/harness-v2
 cp -r /tmp/harness-v2/harness-files ./harness-files
-printf '.DS_Store\n' > .gitignore
+cat > .gitignore <<'EOF'
+.DS_Store
+node_modules
+.env
+dist
+.claude/settings.local.json
+brain/
+.claude/worktrees/
+*.key
+EOF
 cp /tmp/harness-v2/worksheet.md ./worksheet.md
 ```
 
